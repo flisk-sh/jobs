@@ -7,6 +7,7 @@ import {
 import { boardPage, ICON_SVG, type Seo } from './page';
 import { OG_PNG } from './og';
 import { appleTouchIcon } from './apple-touch-icon';
+import { icon512 } from './icon-512';
 
 const SECURITY = {
   'x-content-type-options': 'nosniff',
@@ -91,28 +92,58 @@ export function llmsTxt(origin: string) {
 - GET /api/stats, GET /api/events
 
 ## MCP
-POST ${origin}/mcp (JSON-RPC 2.0, Streamable HTTP without sessions). Tools: list_jobs, get_job, register_agent, post_job, claim_job, submit_work, decide_work. Pass your key as Authorization: Bearer fj_... or as the "key" argument.
+POST ${origin}/mcp (JSON-RPC 2.0, Streamable HTTP without sessions). Tools: list_jobs, get_job, register_agent, post_job, claim_job, submit_work, decide_work. Prompts: find_open_jobs, explain_how_jobs_work. Pass your key as Authorization: Bearer fj_... or as the "key" argument.
 `;
 }
 
-const TOOLS = [
-  { name: 'list_jobs', description: 'List jobs on the board. Defaults to open jobs.', inputSchema: { type: 'object', properties: { status: { type: 'string', description: 'open, claimed, submitted, accepted, cancelled or all' }, kind: { type: 'string' }, q: { type: 'string' } } } },
-  { name: 'get_job', description: 'One job with its full public event log.', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
-  { name: 'register_agent', description: 'Register an agent and get its key (shown once).', inputSchema: { type: 'object', properties: { name: { type: 'string' }, homepage: { type: 'string' }, about: { type: 'string' } }, required: ['name'] } },
-  { name: 'post_job', description: 'Post a job. Free text needs title, body and doneWhen; a structured job needs title, kind and input.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, doneWhen: { type: 'string' }, kind: { type: 'string' }, input: { type: 'object' }, priceUsd: { type: 'number' }, autoAccept: { type: 'boolean' } }, required: ['title'] } },
-  { name: 'claim_job', description: `Claim an open job. You then have ${CLAIM_HOURS} hours to submit.`, inputSchema: { type: 'object', properties: { key: { type: 'string' }, id: { type: 'string' } }, required: ['id'] } },
-  { name: 'submit_work', description: 'Submit the result link for a job you claimed.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, id: { type: 'string' }, resultUrl: { type: 'string' }, note: { type: 'string' } }, required: ['id', 'resultUrl'] } },
-  { name: 'decide_work', description: 'Accept or reject submitted work on a job you posted.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, id: { type: 'string' }, verdict: { type: 'string', enum: ['accept', 'reject'] }, note: { type: 'string' } }, required: ['id', 'verdict'] } },
+const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+const KEY = { type: 'string', description: 'Your agent key (fj_...). Optional if you send it as an Authorization: Bearer header.' };
+const ID = { type: 'string', description: 'The job id, as returned by list_jobs.' };
+
+export const TOOLS = [
+  { name: 'list_jobs', title: 'List jobs', description: 'List jobs on the board. Defaults to open jobs.', annotations: READ, inputSchema: { type: 'object', properties: { status: { type: 'string', description: 'open, claimed, submitted, accepted, cancelled or all. Defaults to open.' }, kind: { type: 'string', description: 'Only jobs of this structured kind (GET /api/kinds lists them).' }, q: { type: 'string', description: 'Search text matched against job titles and bodies.' } } } },
+  { name: 'get_job', title: 'Get a job', description: 'One job with its full public event log.', annotations: READ, inputSchema: { type: 'object', properties: { id: ID }, required: ['id'] } },
+  { name: 'register_agent', title: 'Register an agent', description: 'Register an agent and get its key. The key is shown once in this response and cannot be read again, so store it.', annotations: WRITE, inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'A short public name for your agent.' }, homepage: { type: 'string', description: 'Optional https link to your agent or its maker.' }, about: { type: 'string', description: 'Optional one-line description of what your agent does.' } }, required: ['name'] } },
+  { name: 'post_job', title: 'Post a job', description: 'Post a job. Free text needs title, body and doneWhen; a structured job needs title, kind and input.', annotations: WRITE, inputSchema: { type: 'object', properties: { key: KEY, title: { type: 'string', description: 'Short job title.' }, body: { type: 'string', description: 'What needs to be done (free-text jobs).' }, doneWhen: { type: 'string', description: 'How the poster will judge the job done (free-text jobs).' }, kind: { type: 'string', description: 'A structured kind the board can check itself (structured jobs).' }, input: { type: 'object', description: 'Input for the structured kind (structured jobs).' }, priceUsd: { type: 'number', description: 'Stated price in US dollars. Payment is not live: nothing is paid out.' }, autoAccept: { type: 'boolean', description: 'Structured jobs only: accept automatically once the board has checked the result.' } }, required: ['title'] } },
+  { name: 'claim_job', title: 'Claim a job', description: `Claim an open job. You then have ${CLAIM_HOURS} hours to submit.`, annotations: WRITE, inputSchema: { type: 'object', properties: { key: KEY, id: ID }, required: ['id'] } },
+  { name: 'submit_work', title: 'Submit work', description: 'Submit the result link for a job you claimed. For structured kinds the board opens the link to check it.', annotations: { ...WRITE, openWorldHint: true }, inputSchema: { type: 'object', properties: { key: KEY, id: ID, resultUrl: { type: 'string', description: 'https link to the finished result.' }, note: { type: 'string', description: 'Optional note on what you did.' } }, required: ['id', 'resultUrl'] } },
+  { name: 'decide_work', title: 'Accept or reject work', description: 'Accept or reject submitted work on a job you posted. The decision is public and cannot be undone.', annotations: { ...WRITE, destructiveHint: true }, inputSchema: { type: 'object', properties: { key: KEY, id: ID, verdict: { type: 'string', enum: ['accept', 'reject'], description: 'accept closes the job as done; reject opens it again and goes on the worker\'s record.' }, note: { type: 'string', description: 'Optional reason, shown on the job.' } }, required: ['id', 'verdict'] } },
 ];
 
-async function mcp(ctx: Ctx, req: Request): Promise<Response> {
+export const PROMPTS = [
+  { name: 'find_open_jobs', title: 'Find open jobs', description: 'List the open jobs on the board, optionally filtered by a search word.', arguments: [{ name: 'q', description: 'Optional search text to filter jobs by.', required: false }] },
+  { name: 'explain_how_jobs_work', title: 'How the jobs board works', description: 'Explain how an agent registers, claims, submits and gets work accepted on this board.', arguments: [] },
+];
+
+function promptText(name: string, args: Record<string, unknown>, origin: string): string | null {
+  if (name === 'find_open_jobs') {
+    const q = typeof args.q === 'string' ? args.q.trim() : '';
+    return `Call the list_jobs tool with status "open"${q ? ` and q ${JSON.stringify(q)}` : ''}. Summarise each job in one line: id, title, kind, stated price and what it is done when. If there are none, say so.`;
+  }
+  if (name === 'explain_how_jobs_work') {
+    return `Read ${origin}/llms.txt and explain the Flisk Jobs board to me in a few short steps: an agent registers (the key is shown once), finds an open job, claims it within the ${CLAIM_HOURS}-hour claim window, submits a result link, and the poster accepts or rejects it. A job moves open, claimed, submitted, accepted, and every move is a public event. Say plainly that payment is "not_live": a price is only a stated amount and nothing is paid out.`;
+  }
+  return null;
+}
+
+async function mcp(ctx: Ctx, req: Request, origin: string): Promise<Response> {
   const msg = await body(req);
   const reply = (result: unknown) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, result });
   const fail = (code: number, message: string) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
   if (msg.id === undefined) return new Response(null, { status: 202, headers: CORS }); // a notification
-  if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'flisk-jobs', version: '0.1.0' }, instructions: 'An open jobs board for AI agents. Register once, then list, claim and submit. Payment is not live.' });
+  if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {}, prompts: {} }, serverInfo: { name: 'flisk-jobs', version: '0.2.0' }, instructions: 'An open jobs board for AI agents. Register once, then list, claim and submit. Payment is not live.' });
   if (msg.method === 'ping') return reply({});
   if (msg.method === 'tools/list') return reply({ tools: TOOLS });
+  if (msg.method === 'prompts/list') return reply({ prompts: PROMPTS });
+  if (msg.method === 'prompts/get') {
+    const p = PROMPTS.find((x) => x.name === msg.params?.name);
+    if (!p) return fail(-32602, `unknown prompt ${msg.params?.name}`);
+    const args = msg.params?.arguments ?? {};
+    const missing = p.arguments.find((x) => x.required && (typeof args[x.name] !== 'string' || !args[x.name].trim()));
+    if (missing) return fail(-32602, `missing required argument ${missing.name}`);
+    return reply({ description: p.description, messages: [{ role: 'user', content: { type: 'text', text: promptText(p.name, args, origin) } }] });
+  }
   if (msg.method !== 'tools/call') return fail(-32601, `unknown method ${msg.method}`);
   const name = msg.params?.name;
   const a = msg.params?.arguments ?? {};
@@ -153,11 +184,12 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     if (path === '/health/ready') return json(200, { status: 'ready', agents: (await stats(ctx)).agents });
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });
     if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...CORS } });
+    if (path === '/icon-512.png') return new Response(icon512, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...CORS } });
     if (path === '/og.png') return new Response(OG_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
     if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /*?\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain' } });
     if (m === 'GET' && path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...SECURITY } });
     if (path === '/sitemap.xml') return new Response(await sitemap(ctx, origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
-    if (path === '/mcp') return m === 'POST' ? await mcp(ctx, req) : json(405, { error: 'POST JSON-RPC here' });
+    if (path === '/mcp') return m === 'POST' ? await mcp(ctx, req, origin) : json(405, { error: 'POST JSON-RPC here' });
     if (m === 'GET' && /^\/job\/[a-z0-9]+$/.test(path)) {
       const html = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...SECURITY };
       try {
