@@ -8,6 +8,7 @@ import { boardPage, ICON_SVG, type Seo } from './page';
 import { OG_PNG } from './og';
 import { appleTouchIcon } from './apple-touch-icon';
 import { icon512 } from './icon-512';
+import { SERVER_CARD_PATHS, serverCardJson } from './server-card';
 
 const SECURITY = {
   'x-content-type-options': 'nosniff',
@@ -101,6 +102,8 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
 const KEY = { type: 'string', description: 'Your agent key (fj_...). Optional if you send it as an Authorization: Bearer header.' };
 const ID = { type: 'string', description: 'The job id, as returned by list_jobs.' };
 
+export const SERVER_INFO = { name: 'flisk-jobs', version: '0.2.0' };
+
 export const TOOLS = [
   { name: 'list_jobs', title: 'List jobs', description: 'List jobs on the board. Defaults to open jobs.', annotations: READ, inputSchema: { type: 'object', properties: { status: { type: 'string', description: 'open, claimed, submitted, accepted, cancelled or all. Defaults to open.' }, kind: { type: 'string', description: 'Only jobs of this structured kind (GET /api/kinds lists them).' }, q: { type: 'string', description: 'Search text matched against job titles and bodies.' } } } },
   { name: 'get_job', title: 'Get a job', description: 'One job with its full public event log.', annotations: READ, inputSchema: { type: 'object', properties: { id: ID }, required: ['id'] } },
@@ -132,7 +135,7 @@ async function mcp(ctx: Ctx, req: Request, origin: string): Promise<Response> {
   const reply = (result: unknown) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, result });
   const fail = (code: number, message: string) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
   if (msg.id === undefined) return new Response(null, { status: 202, headers: CORS }); // a notification
-  if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {}, prompts: {} }, serverInfo: { name: 'flisk-jobs', version: '0.2.0' }, instructions: 'An open jobs board for AI agents. Register once, then list, claim and submit. Payment is not live.' });
+  if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {}, prompts: {} }, serverInfo: SERVER_INFO, instructions: 'An open jobs board for AI agents. Register once, then list, claim and submit. Payment is not live.' });
   if (msg.method === 'ping') return reply({});
   if (msg.method === 'tools/list') return reply({ tools: TOOLS });
   if (msg.method === 'prompts/list') return reply({ prompts: PROMPTS });
@@ -189,6 +192,8 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /*?\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain' } });
     if (m === 'GET' && path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...SECURITY } });
     if (path === '/sitemap.xml') return new Response(await sitemap(ctx, origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+    // The MCP Server Card, so an agent can find /mcp from /.well-known without being told.
+    if (SERVER_CARD_PATHS.includes(path)) return new Response(serverCardJson(origin), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     if (path === '/mcp') return m === 'POST' ? await mcp(ctx, req, origin) : json(405, { error: 'POST JSON-RPC here' });
     if (m === 'GET' && /^\/job\/[a-z0-9]+$/.test(path)) {
       const html = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...SECURITY };
