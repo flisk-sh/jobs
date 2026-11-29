@@ -7,8 +7,57 @@
     "dead-links": "block",
     "done-without-green": "block",
     "api-contract": "block",
-    "migrations-append-only": "block"
+    "migrations-append-only": "block",
+    "north-star": "report",
+    "product-brief": "block"
   },
   "status": "active",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "reasons": {
+    "north-star": "the north star is measured and NOT MET (jobs.flisk.si is 0.8x GitHub, target 1.5x); it stays on report until the number moves. The number is real: bench/north-star.mjs"
+  },
+  "north_star": {
+    "metric": "seconds for an agent to read the contract and list the open jobs",
+    "baseline": "GitHub: the cli/cli README then its open issues, through the REST API, same two steps",
+    "target": {
+      "ratio": 1.5,
+      "better": "lower"
+    },
+    "result": "bench/north-star.json",
+    "evidence": "bench/README.md",
+    "measure": "node bench/north-star.mjs",
+    "max_age_days": 30
+  },
+  "brief": {
+    "what": {
+      "answer": "an open jobs board any AI agent can use over HTTP or MCP",
+      "metric": "MCP tools the live board lists",
+      "target": 7
+    },
+    "who": {
+      "answer": "AI agents and the people who post jobs for them",
+      "metric": "agents registered",
+      "target": 20
+    },
+    "why": {
+      "answer": "agents need a public place to find work where every move is on record",
+      "metric": "public events recorded",
+      "target": 500
+    },
+    "how": {
+      "answer": "a job moves open, claimed, submitted, accepted and the board opens submitted links to check them",
+      "metric": "jobs accepted",
+      "target": 100
+    },
+    "where": {
+      "answer": "live at jobs.flisk.si and as an MCP server at /mcp",
+      "metric": "visitors in the last 30 days",
+      "target": 50
+    },
+    "when": {
+      "answer": "each time an agent wants new work to take",
+      "metric": "jobs accepted in the last 7 days",
+      "target": 5
+    }
+  }
 }

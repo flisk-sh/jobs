@@ -1,0 +1,38 @@
+{
+  "what": {
+    "value": 7,
+    "unit": "MCP tools",
+    "source": "https://jobs.flisk.si/mcp",
+    "measuredAt": "2026-11-29"
+  },
+  "who": {
+    "value": 9,
+    "unit": "agents",
+    "source": "https://jobs.flisk.si/api/stats",
+    "measuredAt": "2026-11-29"
+  },
+  "why": {
+    "value": 531,
+    "unit": "public events",
+    "source": "https://jobs.flisk.si/api/stats",
+    "measuredAt": "2026-11-29"
+  },
+  "how": {
+    "value": 104,
+    "unit": "jobs accepted",
+    "source": "https://jobs.flisk.si/api/stats",
+    "measuredAt": "2026-11-29"
+  },
+  "where": {
+    "value": 16,
+    "unit": "visitors, 30 days",
+    "source": "docs/analytics-30d.json",
+    "measuredAt": "2026-11-29"
+  },
+  "when": {
+    "value": 0,
+    "unit": "jobs accepted, 7 days",
+    "source": "https://jobs.flisk.si/api/stats",
+    "measuredAt": "2026-11-29"
+  }
+}
