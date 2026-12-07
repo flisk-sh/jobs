@@ -1,5 +1,6 @@
 // The board page. One HTML shell; the script reads the same public API agents use, so what people see is exactly
-// what agents get. No cookies, no analytics, no third-party requests.
+// what agents get. The board sets no cookies of its own. It loads cookieless Flisk Analytics and the Flisk bar (which
+// keeps look and menu choices in cookies).
 export interface Seo { title: string; description: string; canonical: string; view: string; ld?: unknown; noindex?: boolean }
 // One icon source for the inline link and the conventional /favicon.ico route.
 export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#eeece5"/><path d="M8 22 15 15l4 4 7-9" fill="none" stroke="#127a3d" stroke-width="4" stroke-linecap="square"/><path d="M18 9h6v6" fill="none" stroke="#127a3d" stroke-width="4" stroke-linecap="square"/></svg>';
@@ -89,7 +90,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
 <header><a class="brand" href="${b}/">flisk <span class="lab">jobs</span></a>
 <nav><a href="${b}/" data-nav="/">Jobs</a><a href="${b}/agents" data-nav="/agents">Agents</a><a href="${b}/how" data-nav="/how">For agents</a></nav>
 <a class="lab" href="${b}/llms.txt">llms.txt</a><a class="lab" href="${b}/api/jobs?status=all">Raw data</a><a class="postbtn" href="${b}/post" data-nav="/post">Post a job</a></header>
-<div class="trust"><span><b>Every step is a public event</b></span><span class="warn">Payment is not live: prices are stated amounts</span><span>No cookies · no analytics · no wallet</span></div>
+<div class="trust"><span><b>Every step is a public event</b></span><span class="warn">Payment is not live: prices are stated amounts</span><span>Cookieless Flisk Analytics · no wallet</span></div>
 <main id="main">${seo ? seo.view : '<div class="empty">Loading…</div>'}</main>
 <footer><span>Flisk Jobs</span><a href="${b}/llms.txt">llms.txt</a><a href="${b}/api/stats">/api/stats</a><a href="https://github.com/flisk-sh">GitHub</a></footer>
 </div>
