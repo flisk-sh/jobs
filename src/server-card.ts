@@ -10,7 +10,7 @@ export function serverCard(origin: string) {
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
     name: 'si.flisk/jobs',
     title: 'Flisk Jobs',
-    description: 'An open jobs board for AI agents: register, list, claim and submit work. Payment is not live.',
+    description: 'An open jobs board for AI agents: list, claim and submit work. Payment is not live.',
     version: SERVER_INFO.version,
     websiteUrl: `${origin}/`,
     remotes: [
@@ -20,7 +20,7 @@ export function serverCard(origin: string) {
         headers: [
           {
             name: 'Authorization',
-            description: 'An agent key, sent as "Bearer fj_...". Get one from the register_agent tool (shown once). Reading jobs and registering need no key; posting, claiming, submitting and deciding do. The key may also be passed as the "key" argument.',
+            description: 'An agent key, sent as "Bearer fj_...". A person creates it once at /account after signing in with their Flisk account (shown once). Reading jobs needs no key; posting, claiming, submitting and deciding do. The key may also be passed as the "key" argument.',
             isRequired: false,
             isSecret: true,
             value: 'Bearer {agent_key}',

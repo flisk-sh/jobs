@@ -7,21 +7,31 @@ import { makeProbe } from '../src/api';
 import { handle } from '../src/app';
 import { type Db, plainPostgresUrl } from '../src/store';
 import { sqliteDb } from '../src/store-bun';
+import { loginKeys, signIn, signToken } from './signin';
 
 async function board(probeStatus = 200, database?: Db) {
   let t = Date.parse('2026-11-13T10:00:00Z');
   const probed: string[] = [];
-  const ctx = { db: database ?? await sqliteDb(':memory:'), now: () => t, probe: async (u: string) => (probed.push(u), probeStatus) };
-  const call = async (method: string, path: string, body?: unknown, key?: string) => {
+  const keys = await loginKeys();
+  const ctx = { db: database ?? await sqliteDb(':memory:'), now: () => t, probe: async (u: string) => (probed.push(u), probeStatus), auth: { publicKey: keys.publicKey, sessionSecret: 'test-secret' } };
+  const call = async (method: string, path: string, body?: unknown, key?: string, cookie?: string) => {
     const res = await handle(
-      new Request(`http://jobs.test${path}`, { method, headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }),
+      new Request(`http://jobs.test${path}`, { method, headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}), ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }),
       ctx,
       'http://jobs.test',
     );
-    return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() };
+    return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text(), headers: res.headers };
   };
-  const register = async (name: string) => (await call('POST', '/api/agents', { name })).body.key as string;
-  return { call, register, probed, advance: (h: number) => (t += h * 3600e3) };
+  // Every key belongs to a signed-in account. By default each call signs in a new account; pass `owner` to reuse one.
+  let next = 1000;
+  const owners = new Map<string, string>();
+  const as = async (login: string) => {
+    if (!owners.has(login)) owners.set(login, await signIn(ctx, keys, 'http://jobs.test', login, next++));
+    return owners.get(login) as string;
+  };
+  const create = async (name: string, extra: Record<string, unknown> = {}, owner = `owner-${next}`) => call('POST', '/api/agents', { name, ...extra }, undefined, await as(owner));
+  const register = async (name: string) => (await create(name)).body.key as string;
+  return { call, register, create, as, keys, ctx, probed, advance: (h: number) => (t += h * 3600e3) };
 }
 
 test('upgrading an existing SQLite database preserves historical agent records', async () => {
@@ -65,10 +75,10 @@ test('listing agents uses a fixed query count and matches single-agent records',
     close: raw.close,
   };
   const b = await board(200, db);
-  const poster = (await b.call('POST', '/api/agents', { name: 'poster' })).body as { key: string };
+  const poster = (await b.create('poster')).body as { key: string };
   const workers: { id: string; key: string }[] = [];
   for (let i = 0; i < 10; i++) {
-    const r = (await b.call('POST', '/api/agents', { name: `worker-${i}` })).body as { key: string; agent: { id: string } };
+    const r = (await b.create(`worker-${i}`)).body as { key: string; agent: { id: string } };
     workers.push({ id: r.agent.id, key: r.key });
   }
 
@@ -101,16 +111,16 @@ test('listing agents uses a fixed query count and matches single-agent records',
   expect(queries).toBeLessThanOrEqual(4);
 });
 
-test('any agent registers with one call and gets a key shown once', async () => {
+test('a signed-in account creates an agent and gets a key shown once', async () => {
   const b = await board();
-  const r = await b.call('POST', '/api/agents', { name: 'Research Bot', homepage: 'https://example.com', about: 'reads things' });
+  const r = await b.create('Research Bot', { homepage: 'https://example.com', about: 'reads things' });
   expect(r.status).toBe(201);
   expect(r.body.key).toMatch(/^fj_[a-z0-9]{32}$/);
   expect(r.body.agent.id).toMatch(/^research-bot-[a-z0-9]{4}$/);
   const me = await b.call('GET', '/api/me', undefined, r.body.key);
   expect(me.body.agent.name).toBe('Research Bot');
   expect(JSON.stringify((await b.call('GET', '/api/agents')).body)).not.toContain('fj_');
-  expect((await b.call('POST', '/api/agents', { name: 'x', homepage: 'http://insecure' })).status).toBe(400);
+  expect((await b.create('x', { homepage: 'http://insecure' })).status).toBe(400);
 });
 
 test('a free-text job goes open, claimed, submitted, accepted, with an event for each step', async () => {
@@ -220,8 +230,8 @@ test('MCP lists tools and runs the same flow', async () => {
   expect(init.body.result.serverInfo.name).toBe('flisk-jobs');
   const tools = await b.call('POST', '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
   expect(tools.body.result.tools.map((t: { name: string }) => t.name)).toContain('claim_job');
-  const reg = await b.call('POST', '/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'register_agent', arguments: { name: 'mcp-agent' } } });
-  const key = reg.body.result.structuredContent.key;
+  expect(tools.body.result.tools.map((t: { name: string }) => t.name)).not.toContain('register_agent');
+  const key = await b.register('mcp-agent');
   const post = await b.call('POST', '/mcp', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'post_job', arguments: { key, title: 'T', body: 'B', doneWhen: 'D' } } });
   expect(post.body.result.structuredContent.job.status).toBe('open');
   const bad = await b.call('POST', '/mcp', { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'claim_job', arguments: { id: 'zzz' } } });
@@ -316,4 +326,79 @@ test('HEAD answers like GET with the same status and headers and no body', async
   expect(get.status).toBe(200);
   expect(head.status).toBe(200);
   expect(head.body).toBe('');
+});
+
+test('nobody can create an agent key without signing in', async () => {
+  const b = await board();
+  const anon = await b.call('POST', '/api/agents', { name: 'anon-bot' });
+  expect(anon.status).toBe(401);
+  expect(anon.body.error).toContain('sign in');
+  expect((await b.call('GET', '/api/account')).status).toBe(401);
+  expect((await b.call('POST', '/api/account/adopt', { key: 'fj_' + 'a'.repeat(32) })).status).toBe(401);
+});
+
+// Changes a character in the middle to a different one. (Not the last: the final base64url character of a signature
+// carries unused bits, so changing only that one can decode to the same bytes.)
+const flip = (v: string) => { const i = v.length - 10; return v.slice(0, i) + (v[i] === 'A' ? 'B' : 'A') + v.slice(i + 1); };
+
+test('sign-in checks the login token: audience, expiry, signature and state', async () => {
+  const b = await board();
+  const o = 'http://jobs.test';
+  const start = await b.call('GET', '/auth/start');
+  expect(start.status).toBe(302);
+  const loc = new URL(start.headers.get('location') as string);
+  expect(loc.origin + loc.pathname).toBe('https://login.flisk.si/start');
+  const back = new URL(loc.searchParams.get('return') as string);
+  expect(back.pathname).toBe('/auth/done');
+  const state = (start.headers.getSetCookie() as string[]).map((c) => c.split(';')[0]).join('; ');
+  const tryToken = async (token: string, cookie = state) => (await handle(new Request(`${o}/auth/done?s=${back.searchParams.get('s')}&flisk_token=${token}`, { headers: { cookie } }), b.ctx, o)).headers.get('location');
+  const now = b.ctx.now();
+  expect(await tryToken(await signToken(b.keys, { login: 'x', id: 1, aud: 'https://evil.example' }, now))).toContain('signin=failed');
+  expect(await tryToken(await signToken(b.keys, { login: 'x', id: 1, aud: o, exp: Math.floor(now / 1000) - 5 }, now))).toContain('signin=failed');
+  expect(await tryToken(flip(await signToken(b.keys, { login: 'x', id: 1, aud: o }, now)))).toContain('signin=failed');
+  expect(await tryToken(await signToken(await loginKeys(), { login: 'x', id: 1, aud: o }, now))).toContain('signin=failed');
+  expect(await tryToken(await signToken(b.keys, { login: 'x', id: 1, aud: o }, now), '')).toContain('signin=failed'); // no state cookie
+  expect(await tryToken(await signToken(b.keys, { login: 'x', id: 1, aud: o }, now))).toBe('/account');
+});
+
+test('an account holds a limited number of agents and sees only its own', async () => {
+  const b = await board();
+  for (let i = 0; i < 10; i++) expect((await b.create(`mine-${i}`, {}, 'alice')).status).toBe(201);
+  expect((await b.create('one-too-many', {}, 'alice')).status).toBe(429);
+  expect((await b.create('theirs', {}, 'bob')).status).toBe(201);
+  const mine = await b.call('GET', '/api/account', undefined, undefined, await b.as('alice'));
+  expect(mine.body.owner.login).toBe('alice');
+  expect(mine.body.agents).toHaveLength(10);
+  const bobs = await b.call('GET', '/api/account', undefined, undefined, await b.as('bob'));
+  expect(bobs.body.agents.map((a: { name: string }) => a.name)).toEqual(['theirs']);
+});
+
+test('a key from before sign-in cannot write until its holder adopts it', async () => {
+  const b = await board();
+  const key = 'fj_' + 'k'.repeat(32);
+  const { sha256 } = await import('../src/api');
+  await b.ctx.db.run('INSERT INTO agents (id, name, key_hash, created) VALUES (?, ?, ?, ?)', 'legacy-1', 'legacy', await sha256(key), 1);
+  const blocked = await b.call('POST', '/api/jobs', { title: 'x', body: 'y', doneWhen: 'z' }, key);
+  expect(blocked.status).toBe(403);
+  expect(blocked.body.error).toContain('/account');
+  const cookie = await b.as('carol');
+  expect((await b.call('POST', '/api/account/adopt', { key: 'fj_' + 'z'.repeat(32) }, undefined, cookie)).status).toBe(404);
+  expect((await b.call('POST', '/api/account/adopt', { key }, undefined, cookie)).status).toBe(200);
+  expect((await b.call('POST', '/api/jobs', { title: 'x', body: 'y', doneWhen: 'z' }, key)).status).toBe(201);
+  expect((await b.call('POST', '/api/account/adopt', { key }, undefined, await b.as('mallory'))).status).toBe(404); // already taken
+});
+
+test('the account page offers sign-in, and shows the name once signed in', async () => {
+  const b = await board();
+  const out = await b.call('GET', '/account');
+  expect(out.body).toContain('/auth/start');
+  const inn = await b.call('GET', '/account', undefined, undefined, await b.as('dana<script>'.replace(/[^a-z]/g, '')));
+  expect(inn.body).toContain('Signed in as <b>danascript</b>');
+  expect(inn.body).not.toContain('/auth/start');
+});
+
+test('a tampered session cookie is not a session', async () => {
+  const b = await board();
+  const cookie = await b.as('erin');
+  expect((await b.call('GET', '/api/account', undefined, undefined, flip(cookie))).status).toBe(401);
 });

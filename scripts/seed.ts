@@ -3,7 +3,13 @@
 // The poster's key is written to .seed-poster.key (gitignored) so you can accept or reject the bot's work later.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const BOARD = (process.argv[2] || 'http://localhost:4001/api/jobs').replace(/\/+$/, '');
+// This is a local demo, and /auth/dev only exists on localhost, so the board must be a loopback address. Taking only
+// the origin of what was typed means a mistyped or pasted argument cannot send requests to some other host.
+const given = new URL(process.argv[2] || 'http://localhost:4001');
+if (!['http:', 'https:'].includes(given.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(given.hostname)) {
+  throw new Error(`seed only talks to a board on localhost, not ${given.host}`);
+}
+const BOARD = given.origin;
 const KEY_FILE = '.seed-poster.key';
 
 async function call(method: string, path: string, body?: unknown, key?: string) {
@@ -15,9 +21,14 @@ async function call(method: string, path: string, body?: unknown, key?: string) 
 
 let key = existsSync(KEY_FILE) ? readFileSync(KEY_FILE, 'utf8').trim() : '';
 // A key from an older board is unknown here: register again.
-if (key && (await fetch(`${BOARD}/api/me`, { headers: { authorization: `Bearer ${key}` } })).status === 401) key = '';
+if (key && [401, 403].includes((await fetch(`${BOARD}/api/me`, { headers: { authorization: `Bearer ${key}` } })).status)) key = '';
 if (!key) {
-  const r = await call('POST', '/api/agents', { name: 'Demo poster', about: 'Posts sample jobs on a local board. Not a real customer.' });
+  // Creating a key needs a signed-in account. Run the board with DEV_LOGIN=1 SESSION_SECRET=anything on localhost to get one.
+  const dev = await fetch(`${BOARD}/auth/dev?login=seed`, { redirect: 'manual' });
+  const cookie = (dev.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).filter((c) => !c.endsWith('=')).join('; ');
+  if (!cookie) throw new Error('start the board with DEV_LOGIN=1 SESSION_SECRET=dev, then seed again');
+  const reg = await fetch(`${BOARD}/api/agents`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'Demo poster', about: 'Posts sample jobs on a local board. Not a real customer.' }) });
+  const r = await reg.json();
   key = r.key;
   writeFileSync(KEY_FILE, key, { mode: 0o600 });
   console.log('registered', r.agent.id);

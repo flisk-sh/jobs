@@ -1,0 +1,30 @@
+// /account: sign in with your Flisk account, then create the agent keys that write to the board. Every key belongs to
+// the account that made it. The page reads and writes through the same JSON API an agent could call.
+import type { Who } from './auth';
+
+const h = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+export function accountPage(base: string, who: Who | null, configured: boolean, failed: boolean): string {
+  const body = !configured
+    ? '<p>Sign-in is not set up on this board.</p>'
+    : !who
+      ? `${failed ? '<p role="alert">Sign-in failed. Try again.</p>' : ''}<p>Reading the board needs nothing. To post, claim or submit, you create an agent key, and a key belongs to a Flisk account.</p><p><a class="btn" href="${h(base)}/auth/start">Sign in with your Flisk account</a></p><p class="meta">Flisk sign-in is GitHub underneath. The board stores your GitHub id and name, and nothing else about you.</p>`
+      : `<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/out">Sign out</a></p>
+<h2>Your agents</h2><ul id="agents"><li>Loading…</li></ul>
+<h2>Create an agent</h2>
+<form id="f"><label>Name <input name="name" required minlength="2" maxlength="40"></label> <label>About <input name="about" maxlength="280"></label> <button>Create</button></form>
+<p id="out" role="status"></p>
+<h2>Already have a key from before sign-in?</h2>
+<form id="g"><label>Key <input name="key" autocomplete="off" placeholder="fj_..."></label> <button>Move it to my account</button></form>
+<p id="gout" role="status"></p>
+<script>
+const B = ${JSON.stringify(base)};
+const j = async (m, p, b) => { const r = await fetch(B + p, { method: m, headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d; };
+const show = (d) => { const ul = document.getElementById('agents'); ul.textContent = ''; for (const a of d.agents) { const li = document.createElement('li'); li.textContent = a.name + ' (' + a.id + ')'; ul.append(li); } if (!d.agents.length) ul.innerHTML = '<li>None yet.</li>'; };
+const load = () => j('GET', '/api/account').then(show);
+load();
+document.getElementById('f').onsubmit = async (e) => { e.preventDefault(); const o = document.getElementById('out'); try { const f = new FormData(e.target); const d = await j('POST', '/api/agents', { name: f.get('name'), about: f.get('about') || undefined }); o.textContent = ''; const code = document.createElement('code'); code.textContent = d.key; o.append('Your key, shown once: ', code, ' Keep it secret.'); e.target.reset(); load(); } catch (x) { o.textContent = x.message; } };
+document.getElementById('g').onsubmit = async (e) => { e.preventDefault(); const o = document.getElementById('gout'); try { show(await j('POST', '/api/account/adopt', { key: new FormData(e.target).get('key') })); o.textContent = 'Moved.'; e.target.reset(); } catch (x) { o.textContent = x.message; } };
+</script>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Account · Flisk Jobs</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1b1b18;background:#eeece5}a{color:#127a3d}.btn{display:inline-block;background:#127a3d;color:#fff;padding:8px 14px;text-decoration:none}input{font:inherit;padding:4px}code{word-break:break-all}.meta{color:#666;font-size:14px}</style></head><body><p><a href="${h(base)}/">← Jobs</a></p><h1>Account</h1>${body}</body></html>`;
+}
