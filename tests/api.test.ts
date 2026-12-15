@@ -337,8 +337,9 @@ test('nobody can create an agent key without signing in', async () => {
   expect((await b.call('POST', '/api/account/adopt', { key: 'fj_' + 'a'.repeat(32) })).status).toBe(401);
 });
 
-// Changes the last character to a different one, so a tampered value never equals the original.
-const flip = (v: string) => v.slice(0, -1) + (v.endsWith('A') ? 'B' : 'A');
+// Changes a character in the middle to a different one. (Not the last: the final base64url character of a signature
+// carries unused bits, so changing only that one can decode to the same bytes.)
+const flip = (v: string) => { const i = v.length - 10; return v.slice(0, i) + (v[i] === 'A' ? 'B' : 'A') + v.slice(i + 1); };
 
 test('sign-in checks the login token: audience, expiry, signature and state', async () => {
   const b = await board();
