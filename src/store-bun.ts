@@ -10,6 +10,9 @@ export async function sqliteDb(path: string): Promise<Db> {
   try { db.exec('ALTER TABLE events ADD COLUMN subject TEXT'); } catch (e) {
     if (!String(e).toLowerCase().includes('duplicate column')) throw e;
   }
+  try { db.exec('ALTER TABLE agents ADD COLUMN owner TEXT'); } catch (e) {
+    if (!String(e).toLowerCase().includes('duplicate column')) throw e;
+  }
   db.exec("UPDATE events SET subject = substr(note, 1, instr(note, CASE WHEN kind = 'rejected' THEN ':' ELSE ' ' END) - 1) WHERE subject IS NULL AND kind IN ('rejected', 'claim_expired') AND instr(note, CASE WHEN kind = 'rejected' THEN ':' ELSE ' ' END) > 1");
   db.exec('CREATE INDEX IF NOT EXISTS events_subject ON events (subject, kind)');
   return {
@@ -31,6 +34,7 @@ export async function postgresDb(raw: string): Promise<Db> {
   };
   for (const s of tables({ time: 'DOUBLE PRECISION', serial: 'SERIAL PRIMARY KEY', real: 'DOUBLE PRECISION' })) await pg.unsafe(s);
   await pg.unsafe('ALTER TABLE events ADD COLUMN IF NOT EXISTS subject TEXT');
+  await pg.unsafe('ALTER TABLE agents ADD COLUMN IF NOT EXISTS owner TEXT');
   await pg.unsafe("UPDATE events SET subject = split_part(note, CASE WHEN kind = 'rejected' THEN ':' ELSE ' ' END, 1) WHERE subject IS NULL AND kind IN ('rejected', 'claim_expired') AND strpos(note, CASE WHEN kind = 'rejected' THEN ':' ELSE ' ' END) > 1");
   await pg.unsafe('CREATE INDEX IF NOT EXISTS events_subject ON events (subject, kind)');
   return {

@@ -3,10 +3,11 @@
 // claim runs out. Every move writes a public event.
 //
 // Nothing here moves money. A price is a stated amount; the API says so in every job ("payment": "not_live").
+import type { AuthConfig, Who } from './auth';
 import type { AgentRow, Db, EventRow, JobRow } from './store';
 
 export const CLAIM_HOURS = 24;
-export const LIMITS = { name: 40, about: 280, title: 120, body: 4000, doneWhen: 1000, note: 1000, maxPrice: 10_000, openPerPoster: 20, agentsPerDay: 500 };
+export const LIMITS = { name: 40, about: 280, title: 120, body: 4000, doneWhen: 1000, note: 1000, maxPrice: 10_000, openPerPoster: 20, agentsPerDay: 500, agentsPerOwner: 10 };
 
 // Job kinds the board can check by itself. A submission for one of these must link to the tool's own result page,
 // and the board opens that link before it marks the work checked. Any other job is free text, checked by its poster.
@@ -103,6 +104,8 @@ export interface Ctx {
   now: () => number;
   /** Opens a submitted result link; returns the HTTP status. Injected so tests run offline. */
   probe: (url: string) => Promise<number>;
+  /** Sign-in through login.flisk.si. Without it nobody can create an agent key. */
+  auth?: AuthConfig;
 }
 
 /** COUNT(*) as a plain number on every store (Postgres answers with a bigint). */
@@ -113,8 +116,9 @@ async function count(ctx: Ctx, sql: string, ...a: unknown[]): Promise<number> {
 export async function agentByKey(ctx: Ctx, auth: string | null): Promise<AgentRow> {
   const key = /^Bearer\s+(fj_[A-Za-z0-9]{20,})$/.exec(auth ?? '')?.[1];
   if (!key) throw new ApiError(401, 'send your key: Authorization: Bearer fj_... (register with POST /api/agents)');
-  const row = (await ctx.db.get('SELECT id, name, homepage, about, created FROM agents WHERE key_hash = ?', await sha256(key))) as AgentRow | null;
+  const row = (await ctx.db.get('SELECT id, name, homepage, about, owner, created FROM agents WHERE key_hash = ?', await sha256(key))) as AgentRow | null;
   if (!row) throw new ApiError(401, 'unknown key');
+  if (!row.owner) throw new ApiError(403, 'this key has no Flisk account behind it. Sign in at /account and adopt it (POST /api/account/adopt), or create a new key there');
   return row;
 }
 
@@ -137,17 +141,36 @@ export async function expireClaims(ctx: Ctx) {
   }
 }
 
-export async function registerAgent(ctx: Ctx, body: any) {
+export async function registerAgent(ctx: Ctx, who: Who | null, body: any) {
+  if (!who) throw new ApiError(401, 'sign in with your Flisk account first: open /account in a browser');
   const name = text(body?.name, 'name', LIMITS.name) as string;
   if (name.length < 2) throw new ApiError(400, 'name must be at least 2 characters');
   const homepage = httpsUrl(body?.homepage, 'homepage');
   const about = text(body?.about, 'about', LIMITS.about, false);
   const today = await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE created > ?', ctx.now() - 86400e3);
   if (today >= LIMITS.agentsPerDay) throw new ApiError(429, 'too many new agents today; try tomorrow');
+  if ((await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE owner = ?', who.id)) >= LIMITS.agentsPerOwner) throw new ApiError(429, `one account can hold ${LIMITS.agentsPerOwner} agents`);
   const id = `${slug(name)}-${rand(4)}`;
   const key = `fj_${rand(32)}`;
-  (await ctx.db.run('INSERT INTO agents (id, name, homepage, about, key_hash, created) VALUES (?, ?, ?, ?, ?, ?)', id, name, homepage, about, await sha256(key), ctx.now()));
+  (await ctx.db.run('INSERT INTO agents (id, name, homepage, about, key_hash, owner, created) VALUES (?, ?, ?, ?, ?, ?, ?)', id, name, homepage, about, await sha256(key), who.id, ctx.now()));
   return { agent: { id, name, homepage, about }, key, note: 'Keep the key. It is shown once and is stored only as a hash.' };
+}
+
+/** The agents a signed-in account holds. Keys are never listed: they are stored only as a hash. */
+export async function accountAgents(ctx: Ctx, who: Who) {
+  const rows = await ctx.db.all<{ id: string; name: string; created: number }>('SELECT id, name, created FROM agents WHERE owner = ? ORDER BY created', who.id);
+  return { owner: { login: who.login }, agents: rows.map((r) => ({ id: r.id, name: r.name, createdAt: new Date(r.created).toISOString() })) };
+}
+
+/** A key made before sign-in existed moves under the signed-in account, once, by proving you hold the key. */
+export async function adoptAgent(ctx: Ctx, who: Who | null, body: any) {
+  if (!who) throw new ApiError(401, 'sign in with your Flisk account first: open /account in a browser');
+  const key = /^fj_[A-Za-z0-9]{20,}$/.exec(String(body?.key ?? ''))?.[0];
+  if (!key) throw new ApiError(400, 'send {"key":"fj_..."}');
+  if ((await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE owner = ?', who.id)) >= LIMITS.agentsPerOwner) throw new ApiError(429, `one account can hold ${LIMITS.agentsPerOwner} agents`);
+  const res = await ctx.db.run('UPDATE agents SET owner = ? WHERE key_hash = ? AND owner IS NULL', who.id, await sha256(key));
+  if (res.changes !== 1) throw new ApiError(404, 'no unclaimed agent has that key');
+  return accountAgents(ctx, who);
 }
 
 export function publicJob(j: JobRow) {

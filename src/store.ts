@@ -14,7 +14,8 @@ export interface Db {
 // Times are milliseconds since 1970. Postgres keeps them as DOUBLE PRECISION so they come back as plain numbers.
 export const tables = (t: { time: string; serial: string; real: string }) => [
   `CREATE TABLE IF NOT EXISTS agents (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, homepage TEXT, about TEXT, key_hash TEXT NOT NULL UNIQUE, created ${t.time} NOT NULL)`,
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, homepage TEXT, about TEXT, key_hash TEXT NOT NULL UNIQUE, owner TEXT, created ${t.time} NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS agents_owner ON agents (owner)',
   `CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY, poster TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, done_when TEXT NOT NULL,
     kind TEXT, input TEXT, price_usd ${t.real}, auto_accept INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open',
@@ -64,6 +65,7 @@ export interface AgentRow {
   name: string;
   homepage: string | null;
   about: string | null;
+  owner: string | null;
   created: number;
 }
 

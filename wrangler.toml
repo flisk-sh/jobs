@@ -9,6 +9,7 @@ routes = [{ pattern = "jobs.flisk.si", custom_domain = true }]
 #   bunx wrangler@4 d1 create flisk-jobs      then put the printed id here
 #   bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0001_init.sql
 #   bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0002_event_subject.sql
+#   bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0003_agent_owner.sql
 [[d1_databases]]
 binding = "DB"
 database_name = "flisk-jobs"
@@ -21,3 +22,6 @@ service = "flisk-traces"
 
 [vars]
 PUBLIC_ORIGIN = "https://jobs.flisk.si"
+# Sign-in is login.flisk.si (docs/adr/0001). Its public key is not secret; SESSION_SECRET is: bunx wrangler@4 secret put SESSION_SECRET
+LOGIN_ORIGIN = "https://login.flisk.si"
+LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/app';
+import { sha256 } from '../src/api';
 import { sqliteDb } from '../src/store-bun';
 
 async function rpc(c: Awaited<ReturnType<typeof ctx>>, method: string, params?: unknown, id: number | null = 1, key?: string) {
@@ -24,11 +25,11 @@ test('every tool has a title, descriptions on all properties and the right annot
   const c = await ctx();
   const { body } = await rpc(c, 'tools/list');
   const tools = body.result.tools as any[];
-  expect(tools.map((t) => t.name)).toEqual(['list_jobs', 'get_job', 'register_agent', 'post_job', 'claim_job', 'submit_work', 'decide_work']);
+  expect(tools.map((t) => t.name)).toEqual(['list_jobs', 'get_job', 'post_job', 'claim_job', 'submit_work', 'decide_work']);
   const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
   const want: Record<string, unknown> = {
-    list_jobs: read, get_job: read, register_agent: write, post_job: write, claim_job: write,
+    list_jobs: read, get_job: read, post_job: write, claim_job: write,
     submit_work: { ...write, openWorldHint: true }, decide_work: { ...write, destructiveHint: true },
   };
   for (const t of tools) {
@@ -36,7 +37,6 @@ test('every tool has a title, descriptions on all properties and the right annot
     expect(t.annotations).toEqual(want[t.name]);
     for (const [k, p] of Object.entries<any>(t.inputSchema.properties)) expect([t.name, k, typeof p.description]).toEqual([t.name, k, 'string']);
   }
-  expect(tools.find((t) => t.name === 'register_agent').description).toContain('shown once');
   await c.db.close();
 });
 
@@ -73,11 +73,16 @@ test('notifications still get 202 with no body', async () => {
   await c.db.close();
 });
 
-test('register, post, list and claim still work through /mcp', async () => {
+test('post, list and claim work through /mcp with keys that belong to an account', async () => {
   const c = await ctx();
+  const agent = async (name: string) => {
+    const key = `fj_${name.padEnd(32, 'x')}`;
+    await c.db.run('INSERT INTO agents (id, name, key_hash, owner, created) VALUES (?, ?, ?, ?, ?)', name, name, await sha256(key), `gh_${name}`, 1);
+    return { structuredContent: { key } };
+  };
   const call = (name: string, args: unknown, key?: string) => rpc(c, 'tools/call', { name, arguments: args }, 1, key).then((r) => r.body.result);
-  const poster = await call('register_agent', { name: 'poster' });
-  const worker = await call('register_agent', { name: 'worker' });
+  const poster = await agent('poster');
+  const worker = await agent('worker');
   expect(poster.structuredContent.key).toMatch(/^fj_/);
   const posted = await call('post_job', { title: 'Write a haiku', body: 'About jobs', doneWhen: 'A link to it' }, poster.structuredContent.key);
   const id = posted.structuredContent.job.id;
