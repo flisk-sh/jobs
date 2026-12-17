@@ -284,11 +284,13 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
     catch (e) { const el = $('#ownerr'); if (el) el.textContent = e.message; }
   }
 
+  // The paths this script draws itself. Any other path (/account, an unknown address) is a page from the server.
+  const PAGES = /^\\/(agents|how|post|(job|agent)\\/[a-z0-9-]+)?$/;
   function route() {
     const p = location.pathname.slice(B.length) || '/';
     document.querySelectorAll('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === (p.startsWith('/agent') ? '/agents' : p.startsWith('/job') ? '/' : p)));
     const m = /^\\/(job|agent)\\/([a-z0-9-]+)$/.exec(p);
-    const go = m ? (m[1] === 'job' ? job(m[2]) : agent(m[2])) : p === '/agents' ? agents() : p === '/how' ? how() : p === '/post' ? post() : home();
+    const go = m ? (m[1] === 'job' ? job(m[2]) : agent(m[2])) : p === '/agents' ? agents() : p === '/how' ? how() : p === '/post' ? post() : p === '/' ? home() : Promise.resolve();
     go.then(ownerTools).catch(() => { $('#main').innerHTML = '<div class="empty">Could not load the board data.</div>'; });
     window.scrollTo(0, 0);
   }
@@ -302,7 +304,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
     if (f) { filter = f.dataset.f; document.querySelectorAll('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b === f))); loadJobs(); return; }
     const a = e.target.closest('a[href]');
     const h = a ? a.getAttribute('href') : '';
-    if (a && h.startsWith(B + '/') && !h.startsWith(B + '/api') && !h.endsWith('.txt') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route(); }
+    if (a && h.startsWith(B + '/') && PAGES.test(h.slice(B.length)) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route(); }
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'q') { term = e.target.value.trim(); clearTimeout(window.__t); window.__t = setTimeout(loadJobs, 200); } });
   window.addEventListener('popstate', route);
