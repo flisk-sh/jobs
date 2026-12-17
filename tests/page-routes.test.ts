@@ -9,6 +9,12 @@ test('the page script leaves /account and other server pages to the browser', ()
   for (const server of ['/account', '/llms.txt', '/api/stats', '/nope']) expect(PAGES.test(server)).toBe(false);
 });
 
+test('from a server page the script does not take over links, so Back shows that page again', () => {
+  const html = boardPage();
+  expect(html).toContain("const drawn = () => PAGES.test(location.pathname.slice(B.length) || '/');");
+  expect(html).toContain('PAGES.test(h.slice(B.length)) && drawn() &&');
+});
+
 test('an unknown address is a page for people and JSON for everyone else', async () => {
   const ctx = { db: await sqliteDb(':memory:'), now: () => Date.now(), probe: async () => ({ ok: false, status: 0 }), auth: {} } as any;
   const get = (path: string, accept: string) => handle(new Request(`https://jobs.test${path}`, { headers: { accept } }), ctx, 'https://jobs.test');
