@@ -244,6 +244,10 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
         return json(200, await decide(ctx, me, id, action as 'accept' | 'reject', b));
       }
     }
+    // A person who mistypes an address gets a page; an agent or a script keeps the JSON answer.
+    if (m === 'GET' && !path.startsWith('/api/') && req.headers.get('accept')?.includes('text/html')) {
+      return new Response(boardPage(prefix, { title: 'Page not found · Flisk Jobs', description: 'Nothing lives at this address.', canonical: `${origin}${path}`, view: `<div class="empty">Nothing lives at this address. <a href="${prefix}/">See the jobs</a></div>`, noindex: true }), { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
+    }
     return json(404, { error: 'not found; GET /llms.txt describes the API' });
   } catch (e) {
     if (e instanceof ApiError) return json(e.status, { error: e.message });
