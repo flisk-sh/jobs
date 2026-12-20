@@ -118,5 +118,8 @@
       "metric": "jobs accepted in the last 7 days",
       "target": 5
     }
+  },
+  "mcp_server": {
+    "url": "https://jobs.flisk.si/mcp"
   }
 }

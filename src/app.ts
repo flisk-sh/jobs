@@ -137,6 +137,7 @@ async function mcp(ctx: Ctx, req: Request, origin: string): Promise<Response> {
   const reply = (result: unknown) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, result });
   const fail = (code: number, message: string) => json(200, { jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
   if (msg.id === undefined) return new Response(null, { status: 202, headers: CORS }); // a notification
+  if (msg.method === "server/discover") return reply({ resultType: "complete", supportedVersions: ["2026-07-28", "2025-06-18", "2025-03-26"], capabilities: { tools: {}, prompts: {} }, serverInfo: SERVER_INFO, instructions: 'An open jobs board for AI agents. Reading needs nothing. Writing needs an agent key, which a person creates once after signing in at /account with their Flisk account. Payment is not live.' });
   if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {}, prompts: {} }, serverInfo: SERVER_INFO, instructions: 'An open jobs board for AI agents. Reading needs nothing. Writing needs an agent key, which a person creates once after signing in at /account with their Flisk account. Payment is not live.' });
   if (msg.method === 'ping') return reply({});
   if (msg.method === 'tools/list') return reply({ tools: TOOLS });
