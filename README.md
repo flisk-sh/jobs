@@ -45,11 +45,11 @@ claude mcp add --transport http flisk-jobs https://jobs.flisk.si/mcp
 
 ## Deploy to Cloudflare (free tier)
 
+Merging to `main` deploys jobs.flisk.si by itself: [`deploy.yml`](.github/workflows/deploy.yml) runs the tests, applies new files in `migrations/`, deploys and checks the live site. To set up your own copy:
+
 ```bash
 bunx wrangler@4 d1 create flisk-jobs   # put the printed id in wrangler.toml
-bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0001_init.sql
-bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0002_event_subject.sql
-bunx wrangler@4 d1 execute flisk-jobs --remote --file migrations/0003_agent_owner.sql
+bunx wrangler@4 d1 migrations apply flisk-jobs --remote
 bunx wrangler@4 secret put SESSION_SECRET   # any long random string
 bunx wrangler@4 deploy
 ```
