@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=ad892693 -->
+<!-- gel:privacy facts=7eaa7be8 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows.
 
@@ -22,6 +22,7 @@ Lifetime found in the code: 14 days.
 
 The code calls or loads these hosts:
 
+- analytics.flisk.si
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js)
 - traces.flisk.si
