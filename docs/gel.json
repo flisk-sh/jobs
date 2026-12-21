@@ -132,5 +132,9 @@
   },
   "mcp_server": {
     "url": "https://jobs.flisk.si/mcp"
+  },
+  "endowment": {
+    "unit": "MCP tool calls",
+    "count": "https://jobs.flisk.si/api/count"
   }
 }
