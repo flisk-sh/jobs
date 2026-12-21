@@ -20,6 +20,15 @@ database_id = "748475e4-c4d7-4d15-a4fb-688ef63e9da0"
 binding = "TRACES"
 service = "flisk-traces"
 
+# The count of MCP tool calls (src/counter.js), numbers only. Deploy creates the object.
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "CallCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CallCounter"]
+
 [vars]
 PUBLIC_ORIGIN = "https://jobs.flisk.si"
 # Sign-in is login.flisk.si (docs/adr/0001). Its public key is not secret; SESSION_SECRET is: bunx wrangler@4 secret put SESSION_SECRET

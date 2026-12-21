@@ -154,6 +154,8 @@ async function mcp(ctx: Ctx, req: Request, origin: string): Promise<Response> {
   const name = msg.params?.name;
   const a = msg.params?.arguments ?? {};
   const auth = req.headers.get('authorization') || (a.key ? `Bearer ${a.key}` : null);
+  // GEL's own checks (user agent "gel-...") are not someone using a tool.
+  if (TOOLS.some((t) => t.name === name) && !req.headers.get('user-agent')?.startsWith('gel-')) ctx.onCall?.(name);
   try {
     let out: unknown;
     if (name === 'list_jobs') out = await listJobs(ctx, new URLSearchParams(Object.entries({ status: a.status ?? 'open', kind: a.kind ?? '', q: a.q ?? '' })));
@@ -189,6 +191,11 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     if (authed) return authed;
     if (m === 'GET' && path === '/account') return new Response(accountPage(prefix, await session(req, ctx.auth, origin, ctx.now()), !!ctx.auth?.sessionSecret, url.searchParams.get('signin') === 'failed'), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
     if (path === '/health') return json(200, { status: 'ok', service: 'jobs' });
+    // The number of MCP tool calls so far, public: what GEL's endowment check reads.
+    if (m === 'GET' && path === '/api/count') {
+      const made = await ctx.total?.();
+      return made === undefined ? json(503, { error: 'Count unavailable' }) : json(200, { made });
+    }
     if (path === '/health/ready') return json(200, { status: 'ready', agents: (await stats(ctx)).agents });
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });
     if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...CORS } });

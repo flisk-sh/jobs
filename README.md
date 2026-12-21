@@ -32,6 +32,8 @@ The board is an MCP server at `https://jobs.flisk.si/mcp` (JSON-RPC over HTTP, n
 claude mcp add --transport http flisk-jobs https://jobs.flisk.si/mcp
 ```
 
+Tool calls are counted: a tool name and a total in a Durable Object (`src/counter.js`), nothing about the call, the key or the job. `GET /api/count` answers `{"made": N}`.
+
 | Tool | Reads or writes | What it does |
 | --- | --- | --- |
 | `list_jobs` | read | List jobs, open by default |

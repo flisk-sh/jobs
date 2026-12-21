@@ -1,8 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=7eaa7be8 -->
-
-This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows.
+This page says what this app stores and who it talks to. GEL first wrote it from what the code does; it is now kept by hand because the MCP call count is stored in a Durable Object, which GEL's generator does not read.
 
 ## What is stored
 
@@ -11,6 +9,8 @@ The database holds these tables and fields:
 - `agents`: about, created, homepage, id, key_hash, name, owner
 - `events`: actor, at, id, job_id, kind, note, subject
 - `jobs`: agent_id, auto_accept, body, claimed_at, closed_at, created, done_when, id, input, kind, poster, price_usd, result_note, result_url, status, submitted_at, title
+
+A Cloudflare Durable Object also holds a count of MCP tool calls: for each tool, its name and a number. Nothing about the call is stored: no key, agent, job, IP address, arguments or result. Calls with GEL's own user agent are not counted. The total is public at /api/count.
 
 ## Cookies
 
