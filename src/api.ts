@@ -106,6 +106,10 @@ export interface Ctx {
   probe: (url: string) => Promise<number>;
   /** Sign-in through login.flisk.si. Without it nobody can create an agent key. */
   auth?: AuthConfig;
+  /** Told the name of each known MCP tool that is called (the Worker counts them, src/counter.js). Must not throw or be waited for. */
+  onCall?: (tool: string) => void;
+  /** The number of MCP tool calls so far; undefined when it cannot be read. */
+  total?: () => Promise<number | undefined>;
 }
 
 /** COUNT(*) as a plain number on every store (Postgres answers with a bigint). */
