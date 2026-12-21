@@ -73,7 +73,7 @@
   "status": "active",
   "owner": "@odykyi",
   "reasons": {
-    "north-star": "the north star is measured and NOT MET (jobs.flisk.si is 0.8x GitHub, target 1.5x); it stays on report until the number moves. The number is real: bench/north-star.mjs"
+    "north-star": "the north star is measured and NOT MET (jobs.flisk.si is 0.8x GitHub, target 1.5x); it stays on report until the number moves. The number is real: docs/bench/north-star.mjs"
   },
   "north_star": {
     "metric": "seconds for an agent to read the contract and list the open jobs",
@@ -82,9 +82,9 @@
       "ratio": 1.5,
       "better": "lower"
     },
-    "result": "bench/north-star.json",
-    "evidence": "bench/README.md",
-    "measure": "node bench/north-star.mjs",
+    "result": "docs/bench/north-star.json",
+    "evidence": "docs/bench/README.md",
+    "measure": "node docs/bench/north-star.mjs",
     "max_age_days": 30
   },
   "brief": {

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Writes docs/brief.json: one measured number per brief question (what, who, why, how, where, when).
-//   node bench/brief.mjs
+//   node docs/bench/brief.mjs
 // Every number is read from a live public endpoint or from this repo, never typed in. The visitor numbers come from
 // docs/analytics-30d.json (Flisk Analytics, copied as returned). Each row carries its own source.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const day = new Date().toISOString().slice(0, 10);
 const get = async (u, init) => { const r = await fetch(u, { headers: { "user-agent": "flisk-jobs-bench" }, ...init }); if (!r.ok) throw new Error(`${u} answered ${r.status}`); return r.json(); };
 const analytics = JSON.parse(readFileSync(join(root, "docs/analytics-30d.json"), "utf8"));

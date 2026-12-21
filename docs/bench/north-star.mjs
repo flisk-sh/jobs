@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // North star: seconds for an agent that knows nothing to read the contract and see the open jobs.
-//   node bench/north-star.mjs [--runs 7]
+//   node docs/bench/north-star.mjs [--runs 7]
 // Two sequential GETs, a fresh connection each, median of N runs, wall clock from this machine:
 //   this board:  https://jobs.flisk.si/llms.txt  then  https://jobs.flisk.si/api/jobs?status=open
 //   baseline:    the same two steps on GitHub, the usual public place to find open work without a login:
 //                the README of cli/cli (the contract), then its open issues (the work), through the REST API.
-// Read-only, no login, no secrets. It writes nothing to the board. Prints the JSON that goes in bench/north-star.json.
+// Read-only, no login, no secrets. It writes nothing to the board. Prints the JSON that goes in docs/bench/north-star.json.
 const runs = Number(process.argv[process.argv.indexOf("--runs") + 1]) || 7;
 const H = { "user-agent": "flisk-jobs-bench", connection: "close" };
 const steps = {
