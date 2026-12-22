@@ -14,7 +14,7 @@ A Cloudflare Durable Object also holds a count of MCP tool calls: for each tool,
 
 ## Cookies
 
-The app sets these cookies: `__Host-jobs_sess`, `__Host-jobs_state`.
+The app sets these cookies: `__Host-flisk_jobs` (keeps you signed in) and `__Host-flisk_jobs_state` (protects the sign-in, for 600 seconds). Sign-in goes through login.flisk.si, which uses GitHub.
 
 Lifetime found in the code: 14 days.
 
