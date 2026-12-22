@@ -6,10 +6,14 @@ import {
 } from './api';
 import { authRoute, session } from './auth';
 import { accountPage } from './account';
-import { boardPage, ICON_SVG, type Seo } from './page';
+import { boardPage, type Seo } from './page';
+import { ICON_SVG, TOUCH_PNG_BASE64 } from './icon';
 import { OG_PNG } from './og';
-import { appleTouchIcon } from './apple-touch-icon';
-import { icon512 } from './icon-512';
+import { ICON_512_PNG_BASE64 } from './icon-512';
+
+const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const appleTouchIcon = fromBase64(TOUCH_PNG_BASE64);
+const icon512 = fromBase64(ICON_512_PNG_BASE64);
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card';
 
 const SECURITY = {

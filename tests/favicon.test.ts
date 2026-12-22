@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/app';
-import { boardPage, ICON_SVG } from '../src/page';
+import { boardPage } from '../src/page';
+import { ICON_SVG } from '../src/icon';
 
 const ctx = {} as any;
 const call = (path: string, method = 'GET') => handle(new Request(`http://jobs.test${path}`, { method }), ctx, 'http://jobs.test');

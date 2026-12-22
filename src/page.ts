@@ -2,8 +2,8 @@
 // what agents get. The board sets one session cookie, only after you sign in with your Flisk account. It loads cookieless Flisk Analytics and the Flisk bar (which
 // keeps look and menu choices in cookies).
 export interface Seo { title: string; description: string; canonical: string; view: string; ld?: unknown; noindex?: boolean }
-// One icon source for the inline link and the conventional /favicon.ico route.
-export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#eeece5"/><path d="M8 22 15 15l4 4 7-9" fill="none" stroke="#127a3d" stroke-width="4" stroke-linecap="square"/><path d="M18 9h6v6" fill="none" stroke="#127a3d" stroke-width="4" stroke-linecap="square"/></svg>';
+// One icon source for the inline link and the conventional /favicon.ico route: the file delivered from flisk-emoji.
+import { ICON_SVG } from './icon';
 export const ICON_DATA_URL = `data:image/svg+xml,${encodeURIComponent(ICON_SVG)}`;
 const h = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
