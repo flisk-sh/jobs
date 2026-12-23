@@ -16,6 +16,8 @@ test('every page kind links the shared stylesheet, names Flisk Sans, and the pol
     const csp = res.headers.get('content-security-policy') ?? '';
     expect(csp).toMatch(/style-src [^;]*https:\/\/flisk\.si/);
     expect(csp).toMatch(/font-src [^;]*https:\/\/raw\.githubusercontent\.com/);
+    // The shared bar still draws its own fonts from flisk.si until it moves to Flisk Sans.
+    expect(csp).toMatch(/font-src [^;]*https:\/\/flisk\.si/);
   }
 });
 
