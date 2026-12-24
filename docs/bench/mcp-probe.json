@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-24T07:15:25.845Z",
+  "measuredAt": "2026-12-24T14:18:05.964Z",
   "url": "https://jobs.flisk.si/mcp",
   "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
   "auth": "none",
@@ -68,7 +68,7 @@
       "required": false,
       "ok": true,
       "status": 200,
-      "ms": 166
+      "ms": 220
     },
     {
       "step": "initialize",
@@ -76,7 +76,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 39
+      "ms": 21
     },
     {
       "step": "initialized",
@@ -84,7 +84,7 @@
       "required": true,
       "ok": true,
       "status": 202,
-      "ms": 46
+      "ms": 30
     },
     {
       "step": "tools/list",
@@ -92,7 +92,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 103
+      "ms": 56
     },
     {
       "step": "tools/list (2026-07-28)",
@@ -100,7 +100,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 51
+      "ms": 40
     },
     {
       "step": "prompts/list",
@@ -108,7 +108,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 18
+      "ms": 37
     },
     {
       "step": "GET",
@@ -116,7 +116,7 @@
       "required": true,
       "ok": true,
       "status": 405,
-      "ms": 38,
+      "ms": 21,
       "error": "undefined: undefined"
     }
   ]
