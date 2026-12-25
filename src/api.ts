@@ -4,6 +4,7 @@
 //
 // Nothing here moves money. A price is a stated amount; the API says so in every job ("payment": "not_live").
 import type { AuthConfig, Who } from './auth';
+import type { ServiceAuth } from './service';
 import type { AgentRow, Db, EventRow, JobRow } from './store';
 
 export const CLAIM_HOURS = 24;
@@ -106,6 +107,8 @@ export interface Ctx {
   probe: (url: string) => Promise<number>;
   /** Sign-in through login.flisk.si. Without it nobody can create an agent key. */
   auth?: AuthConfig;
+  /** Flisk services that may get an agent key without a person signing in (src/service.ts). Without it every service token is refused. */
+  service?: ServiceAuth;
   /** Told the name of each known MCP tool that is called (the Worker counts them, src/counter.js). Must not throw or be waited for. */
   onCall?: (tool: string) => void;
   /** The number of MCP tool calls so far; undefined when it cannot be read. */

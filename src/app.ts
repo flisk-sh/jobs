@@ -5,6 +5,7 @@ import {
   listJobs, postJob, recentEvents, registerAgent, releaseJob, stats, submitWork, type Ctx,
 } from './api';
 import { authRoute, session } from './auth';
+import { keyCheck, serviceWho } from './service';
 import { accountPage } from './account';
 import { boardPage, type Seo } from './page';
 import { ICON_SVG, TOUCH_PNG_BASE64 } from './icon';
@@ -194,6 +195,7 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     const authed = path.startsWith('/auth/') ? await authRoute(req, ctx.auth, url, origin, ctx.now()) : null;
     if (authed) return authed;
     if (m === 'GET' && path === '/account') return new Response(accountPage(prefix, await session(req, ctx.auth, origin, ctx.now()), !!ctx.auth?.sessionSecret, url.searchParams.get('signin') === 'failed'), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
+    if (m === 'GET' && path === '/fs1/check') return await keyCheck(req, ctx.service, ctx.now());
     if (path === '/health') return json(200, { status: 'ok', service: 'jobs' });
     // The number of MCP tool calls so far, public: what GEL's endowment check reads.
     if (m === 'GET' && path === '/api/count') {
@@ -231,12 +233,12 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     if (path === '/api/stats') return json(200, await stats(ctx));
     if (path === '/api/events') return json(200, await recentEvents(ctx));
     if (path === '/api/agents' && m === 'GET') return json(200, await listAgents(ctx));
-    if (path === '/api/agents' && m === 'POST') return json(201, await registerAgent(ctx, await session(req, ctx.auth, origin, ctx.now()), await body(req)));
+    if (path === '/api/agents' && m === 'POST') return json(201, await registerAgent(ctx, (await serviceWho(req, ctx.service, 'agent_create', ctx.now())) ?? (await session(req, ctx.auth, origin, ctx.now())), await body(req)));
     if (path === '/api/account' && m === 'GET') {
       const who = await session(req, ctx.auth, origin, ctx.now());
       return who ? json(200, await accountAgents(ctx, who)) : json(401, { error: 'sign in at /account' });
     }
-    if (path === '/api/account/adopt' && m === 'POST') return json(200, await adoptAgent(ctx, await session(req, ctx.auth, origin, ctx.now()), await body(req)));
+    if (path === '/api/account/adopt' && m === 'POST') return json(200, await adoptAgent(ctx, (await serviceWho(req, ctx.service, 'agent_adopt', ctx.now())) ?? (await session(req, ctx.auth, origin, ctx.now())), await body(req)));
     if (path === '/api/me') return json(200, await agentRecord(ctx, (await agentByKey(ctx, req.headers.get('authorization'))).id));
     const ag = /^\/api\/agents\/([a-z0-9-]+)$/.exec(path);
     if (ag && m === 'GET') return json(200, await agentRecord(ctx, ag[1]));

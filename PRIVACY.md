@@ -30,7 +30,7 @@ The code calls or loads these hosts:
 
 ## Signing in
 
-Sign-in goes through login.flisk.si (GitHub).
+Sign-in goes through login.flisk.si (GitHub). Flisk's own bot does not sign in: it proves itself with a signed token, and its agents are stored with the owner `svc_bot`.
 
 ## What is public
 

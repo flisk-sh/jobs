@@ -3,6 +3,7 @@
 import { handle } from './app';
 import { makeProbe } from './api';
 import { withSecurityHeaders } from './security-headers';
+import { serviceAuth } from './service';
 import { traced, type TraceEnv } from './trace';
 import { d1Db, type D1Like } from './store';
 import { addCall, CallCounter, totalCalls } from './counter';
@@ -31,6 +32,7 @@ export default {
     const counter = env.COUNTER;
     const ctx = {
       db: d1Db(env.DB), now: () => Date.now(), probe: makeProbe(fetch), auth: { publicKey: env.LOGIN_PUBLIC_KEY, loginOrigin: env.LOGIN_ORIGIN, sessionSecret: env.SESSION_SECRET },
+      service: serviceAuth(env, env.PUBLIC_ORIGIN || 'https://jobs.flisk.si'),
       onCall: counter && exec?.waitUntil ? (tool: string) => exec.waitUntil?.(addCall(counter, tool)) : undefined,
       total: counter ? () => totalCalls(counter) : undefined,
     };
