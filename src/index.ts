@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { handle } from './app';
 import { makeProbe } from './api';
+import { serviceAuth } from './service';
 import { postgresDb, sqliteDb } from './store-bun';
 
 const envPort = Number(process.env.PORT);
@@ -21,7 +22,7 @@ async function open() {
 const { db, where } = await open();
 // Sign-in goes through login.flisk.si. DEV_LOGIN=1 adds /auth/dev on localhost only, for a local run without it.
 const auth = { publicKey: process.env.LOGIN_PUBLIC_KEY, loginOrigin: process.env.LOGIN_ORIGIN, sessionSecret: process.env.SESSION_SECRET, devLogin: process.env.DEV_LOGIN === '1' };
-const ctx = { db, now: () => Date.now(), probe: makeProbe(fetch), auth };
+const ctx = { db, now: () => Date.now(), probe: makeProbe(fetch), auth, service: serviceAuth(process.env, ORIGIN) };
 
 const server = Bun.serve({ port: PORT, hostname: '0.0.0.0', fetch: (req) => handle(req, ctx, ORIGIN) });
 console.log(`\n📋 jobs board on http://localhost:${server.port} (record in ${where})`);

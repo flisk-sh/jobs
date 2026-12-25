@@ -174,8 +174,11 @@ export async function adoptAgent(ctx: Ctx, who: Who | null, body: any) {
   if (!who) throw new ApiError(401, 'sign in with your Flisk account first: open /account in a browser');
   const key = /^fj_[A-Za-z0-9]{20,}$/.exec(String(body?.key ?? ''))?.[0];
   if (!key) throw new ApiError(400, 'send {"key":"fj_..."}');
+  const hash = await sha256(key);
+  // Asked again after a lost answer: it is already theirs.
+  if (await ctx.db.get('SELECT id FROM agents WHERE key_hash = ? AND owner = ?', hash, who.id)) return accountAgents(ctx, who);
   if ((await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE owner = ?', who.id)) >= LIMITS.agentsPerOwner) throw new ApiError(429, `one account can hold ${LIMITS.agentsPerOwner} agents`);
-  const res = await ctx.db.run('UPDATE agents SET owner = ? WHERE key_hash = ? AND owner IS NULL', who.id, await sha256(key));
+  const res = await ctx.db.run('UPDATE agents SET owner = ? WHERE key_hash = ? AND owner IS NULL', who.id, hash);
   if (res.changes !== 1) throw new ApiError(404, 'no unclaimed agent has that key');
   return accountAgents(ctx, who);
 }

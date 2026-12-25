@@ -43,6 +43,29 @@ test('the bot adopts its old key with a service token and keeps its public recor
   expect((await b.ctx.db.get<{ owner: string }>('SELECT owner FROM agents'))?.owner).toBe('svc_bot');
 });
 
+test('adopting again after a lost answer is not an error', async () => {
+  const b = await board();
+  for (let i = 0; i < 2; i++) {
+    const r = await b.call('POST', '/api/account/adopt', await b.token(), { key: OLD_KEY });
+    expect([r.status, r.body.agents.length]).toEqual([200, 1]);
+  }
+});
+
+test('the board under Bun knows the bot too, from its own environment', async () => {
+  const bot = await pair();
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const origin = `http://localhost:${port}`;
+  const run = Bun.spawn(['bun', 'src/index.ts'], { cwd: `${import.meta.dir}/..`, env: { PATH: process.env.PATH, PORT: String(port), JOBS_DB: ':memory:', [`FS1_PUB_BOT_${KID}`]: bot.pub }, stdout: 'ignore', stderr: 'ignore' });
+  try {
+    for (let i = 0; i < 50 && !(await fetch(`${origin}/health`).catch(() => null)); i++) await Bun.sleep(50);
+    const token = await signServiceJwt({ iss: 'bot', kid: KID, aud: origin, login: 'flisk-rotator', githubId: null, action: 'check', why: 'cleanup' }, bot.key, Date.now() / 1000);
+    expect((await fetch(`${origin}/fs1/check`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(204);
+    expect((await fetch(`${origin}/fs1/check`)).status).toBe(401);
+  } finally {
+    run.kill();
+  }
+});
+
 test('the bot can make a new key when the board does not know its old one', async () => {
   const b = await board();
   const made = await b.call('POST', '/api/agents', await b.token({ action: 'agent_create' }), { name: 'Flisk Bot' });
