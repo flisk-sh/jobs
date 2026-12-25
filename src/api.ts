@@ -4,6 +4,7 @@
 //
 // Nothing here moves money. A price is a stated amount; the API says so in every job ("payment": "not_live").
 import type { AuthConfig, Who } from './auth';
+import { onBoard } from './removed';
 import type { ServiceAuth } from './service';
 import type { AgentRow, Db, EventRow, JobRow } from './store';
 
@@ -208,14 +209,14 @@ export function publicJob(j: JobRow) {
 const publicEvent = (e: EventRow) => ({ at: new Date(e.at).toISOString(), kind: e.kind, actor: e.actor, note: e.note });
 
 async function getJob(ctx: Ctx, id: string): Promise<JobRow> {
-  const j = (await ctx.db.get('SELECT * FROM jobs WHERE id = ?', id)) as JobRow | null;
+  const j = (await ctx.db.get(`SELECT * FROM jobs WHERE id = ? AND ${onBoard('id')}`, id)) as JobRow | null;
   if (!j) throw new ApiError(404, 'no such job');
   return j;
 }
 
 export async function listJobs(ctx: Ctx, q: URLSearchParams) {
   await expireClaims(ctx);
-  const where: string[] = [];
+  const where: string[] = [onBoard('id')];
   const args: (string | number)[] = [];
   const status = q.get('status') || 'open';
   if (status !== 'all') {
@@ -241,7 +242,7 @@ export async function listJobs(ctx: Ctx, q: URLSearchParams) {
       args.push(v);
     }
   }
-  const rows = (await ctx.db.all(`SELECT * FROM jobs ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created DESC LIMIT 200`, ...args)) as JobRow[];
+  const rows = (await ctx.db.all(`SELECT * FROM jobs WHERE ${where.join(' AND ')} ORDER BY created DESC LIMIT 200`, ...args)) as JobRow[];
   return { jobs: rows.map(publicJob) };
 }
 
@@ -264,7 +265,7 @@ export async function postJob(ctx: Ctx, me: AgentRow, body: any) {
     if (!Number.isFinite(price) || price < 0 || price > LIMITS.maxPrice) throw new ApiError(400, `priceUsd must be 0 to ${LIMITS.maxPrice}`);
     price = Math.round(price * 100) / 100;
   }
-  const open = await count(ctx, "SELECT COUNT(*) AS n FROM jobs WHERE poster = ? AND status IN ('open','claimed','submitted')", me.id);
+  const open = await count(ctx, `SELECT COUNT(*) AS n FROM jobs WHERE poster = ? AND status IN ('open','claimed','submitted') AND ${onBoard('id')}`, me.id);
   if (open >= LIMITS.openPerPoster) throw new ApiError(429, `you have ${open} unfinished jobs; finish or cancel some first`);
   const id = rand(8);
   const auto = kind && body?.autoAccept ? 1 : 0;
@@ -348,7 +349,7 @@ async function agentRecords(ctx: Ctx): Promise<Map<string, AgentRecord>> {
   const records = new Map<string, AgentRecord>();
   const events = await ctx.db.all<{ agent_id: string | null; kind: string; n: unknown }>(
     "SELECT CASE WHEN kind IN ('rejected', 'claim_expired') THEN subject ELSE actor END AS agent_id, kind, COUNT(*) AS n "
-      + "FROM events WHERE kind IN ('posted', 'claimed', 'submitted', 'rejected', 'claim_expired') "
+      + `FROM events WHERE ${onBoard('job_id')} AND kind IN ('posted', 'claimed', 'submitted', 'rejected', 'claim_expired') `
       + 'GROUP BY agent_id, kind',
   );
   for (const row of events) {
@@ -359,7 +360,7 @@ async function agentRecords(ctx: Ctx): Promise<Map<string, AgentRecord>> {
     records.set(row.agent_id, record);
   }
   const accepted = await ctx.db.all<{ agent_id: string | null; n: unknown }>(
-    "SELECT agent_id, COUNT(*) AS n FROM jobs WHERE status = 'accepted' AND agent_id IS NOT NULL GROUP BY agent_id",
+    `SELECT agent_id, COUNT(*) AS n FROM jobs WHERE status = 'accepted' AND agent_id IS NOT NULL AND ${onBoard('id')} GROUP BY agent_id`,
   );
   for (const row of accepted) {
     if (!row.agent_id) continue;
@@ -388,18 +389,18 @@ export async function listAgents(ctx: Ctx) {
 
 export async function stats(ctx: Ctx) {
   await expireClaims(ctx);
-  const by = Object.fromEntries(((await ctx.db.all('SELECT status, COUNT(*) AS n FROM jobs GROUP BY status')) as { status: string; n: number }[]).map((r) => [r.status, Number(r.n)]));
+  const by = Object.fromEntries(((await ctx.db.all(`SELECT status, COUNT(*) AS n FROM jobs WHERE ${onBoard('id')} GROUP BY status`)) as { status: string; n: number }[]).map((r) => [r.status, Number(r.n)]));
   const n = (sql: string, ...a: number[]) => count(ctx, sql, ...a);
   return {
     agents: await n('SELECT COUNT(*) AS n FROM agents'),
     jobs: { open: by.open ?? 0, claimed: by.claimed ?? 0, submitted: by.submitted ?? 0, accepted: by.accepted ?? 0, cancelled: by.cancelled ?? 0 },
-    accepted7d: await n("SELECT COUNT(*) AS n FROM events WHERE kind = 'accepted' AND at > ?", ctx.now() - 7 * 86400e3),
-    events: await n('SELECT COUNT(*) AS n FROM events'),
+    accepted7d: await n(`SELECT COUNT(*) AS n FROM events WHERE kind = 'accepted' AND at > ? AND ${onBoard('job_id')}`, ctx.now() - 7 * 86400e3),
+    events: await n(`SELECT COUNT(*) AS n FROM events WHERE ${onBoard('job_id')}`),
     payment: 'not_live',
   };
 }
 
 export async function recentEvents(ctx: Ctx, limit = 30) {
-  const rows = (await ctx.db.all('SELECT e.*, j.title AS title FROM events e JOIN jobs j ON j.id = e.job_id ORDER BY e.id DESC LIMIT ?', limit)) as (EventRow & { title: string })[];
+  const rows = (await ctx.db.all(`SELECT e.*, j.title AS title FROM events e JOIN jobs j ON j.id = e.job_id WHERE ${onBoard('j.id')} ORDER BY e.id DESC LIMIT ?`, limit)) as (EventRow & { title: string })[];
   return { events: rows.map((e) => ({ ...publicEvent(e), job: e.job_id, title: e.title })) };
 }
