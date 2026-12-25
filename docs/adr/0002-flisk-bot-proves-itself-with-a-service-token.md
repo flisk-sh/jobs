@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Proposed. The owner of flisk-sh decides, because it changes who the board trusts.
+Accepted (2026-12-25). The owner of flisk-sh decided, because it changes who the board trusts.
 
 ## Context
 
