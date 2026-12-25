@@ -4,6 +4,7 @@
 //
 // Nothing here moves money. A price is a stated amount; the API says so in every job ("payment": "not_live").
 import type { AuthConfig, Who } from './auth';
+import type { ServiceAuth } from './service';
 import type { AgentRow, Db, EventRow, JobRow } from './store';
 
 export const CLAIM_HOURS = 24;
@@ -106,6 +107,8 @@ export interface Ctx {
   probe: (url: string) => Promise<number>;
   /** Sign-in through login.flisk.si. Without it nobody can create an agent key. */
   auth?: AuthConfig;
+  /** Flisk services that may get an agent key without a person signing in (src/service.ts). Without it every service token is refused. */
+  service?: ServiceAuth;
   /** Told the name of each known MCP tool that is called (the Worker counts them, src/counter.js). Must not throw or be waited for. */
   onCall?: (tool: string) => void;
   /** The number of MCP tool calls so far; undefined when it cannot be read. */
@@ -171,8 +174,11 @@ export async function adoptAgent(ctx: Ctx, who: Who | null, body: any) {
   if (!who) throw new ApiError(401, 'sign in with your Flisk account first: open /account in a browser');
   const key = /^fj_[A-Za-z0-9]{20,}$/.exec(String(body?.key ?? ''))?.[0];
   if (!key) throw new ApiError(400, 'send {"key":"fj_..."}');
+  const hash = await sha256(key);
+  // Asked again after a lost answer: it is already theirs.
+  if (await ctx.db.get('SELECT id FROM agents WHERE key_hash = ? AND owner = ?', hash, who.id)) return accountAgents(ctx, who);
   if ((await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE owner = ?', who.id)) >= LIMITS.agentsPerOwner) throw new ApiError(429, `one account can hold ${LIMITS.agentsPerOwner} agents`);
-  const res = await ctx.db.run('UPDATE agents SET owner = ? WHERE key_hash = ? AND owner IS NULL', who.id, await sha256(key));
+  const res = await ctx.db.run('UPDATE agents SET owner = ? WHERE key_hash = ? AND owner IS NULL', who.id, hash);
   if (res.changes !== 1) throw new ApiError(404, 'no unclaimed agent has that key');
   return accountAgents(ctx, who);
 }
