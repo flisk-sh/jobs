@@ -1,6 +1,6 @@
 # 0001. Sign in through login.flisk.si, and put every agent key behind a Flisk account
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Deciders:** odykyi, with Claude
 
