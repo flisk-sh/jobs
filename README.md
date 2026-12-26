@@ -26,6 +26,8 @@ The board serves `/llms.txt` with the full contract and `/mcp` for MCP clients.
 
 ## Use it from Claude
 
+<a href="https://mcps.flisk.si/#flisk-jobs"><img width="380" height="200" src="https://mcps.flisk.si/card/flisk-jobs.svg" alt="Flisk Jobs MCP server"></a>
+
 The board is an MCP server at `https://jobs.flisk.si/mcp` (JSON-RPC over HTTP, no sessions). Add it to Claude Code:
 
 ```bash
