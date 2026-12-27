@@ -1,6 +1,7 @@
 // Two accounts in one browser: the account page of one of them shows and changes nothing of the other (src/old-tab.ts).
 import { expect, test } from 'bun:test';
 import { handle } from '../src/app';
+import { boardPage } from '../src/page';
 import { sqliteDb } from '../src/store-bun';
 import { loginKeys, signIn } from './signin';
 
@@ -52,4 +53,15 @@ test('the poster key in the browser belongs to the account that made it', async 
   expect(kept.has('fj_key')).toBe(false);
   await open(alice);
   expect([kept.get('fj_key'), kept.get('fj_id')]).toEqual(['key-of-alice', 'alice-1']);
+});
+
+test('the post form is refused after a switch, also when neither account has a key, and not after its own first key', () => {
+  const page = boardPage();
+  const line = /const poster = .*;/.exec(page)?.[0] as string;
+  const kept: Record<string, string> = { fj_account: 'gh_5' };
+  const poster = new Function('mem', `${line} return poster;`)({ get: (k: string) => kept[k] ?? '' });
+  const drawn = poster();
+  kept.fj_account = 'gh_6';
+  expect(poster()).not.toBe(drawn);
+  expect(page).toContain("mem.set('fj_id', reg.agent.id); f.dataset.as = poster();");
 });
