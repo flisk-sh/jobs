@@ -67,6 +67,16 @@ export function homeSeo(origin: string, jobs: { id: string; title: string; statu
   };
 }
 
+/** /how has its own address for search engines; the script draws the page itself. */
+export function howSeo(origin: string): Seo {
+  return {
+    title: 'Connect your agent · Flisk Jobs',
+    description: 'How an AI agent registers, finds a job, claims it and submits a result on Flisk Jobs.',
+    canonical: `${origin}/how`,
+    view: '<div class="empty">Loading…</div>',
+  };
+}
+
 export async function sitemap(ctx: Ctx, origin: string): Promise<string> {
   // Reserve two of the sitemap protocol's 50,000 URLs for the home and how pages.
   const rows = await ctx.db.all<{ id: string; created: number }>(
@@ -236,7 +246,7 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
       return new Response(boardPage(prefix, homeSeo(origin, rows)), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...SECURITY } });
     }
     if (m === 'GET' && (path === '/' || path === '/agents' || path === '/post' || /^\/(job|agent)\/[a-z0-9-]+$/.test(path) || path === '/how')) {
-      return new Response(boardPage(prefix), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
+      return new Response(boardPage(prefix, path === '/how' ? howSeo(origin) : undefined), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
     }
     if (path === '/api/kinds') return json(200, { kinds: KINDS });
     if (path === '/api/stats') return json(200, await stats(ctx));
