@@ -394,7 +394,7 @@ test('the account page offers sign-in, and shows the name once signed in', async
   expect(out.body).toContain('/auth/start');
   const inn = await b.call('GET', '/account', undefined, undefined, await b.as('dana<script>'.replace(/[^a-z]/g, '')));
   expect(inn.body).toContain('Signed in as <b>danascript</b>');
-  expect(inn.body).not.toContain('/auth/start');
+  expect(inn.body).not.toContain('Sign in with your Flisk account');
 });
 
 test('a tampered session cookie is not a session', async () => {

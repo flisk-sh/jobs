@@ -4,12 +4,12 @@ import type { Who } from './auth';
 
 const h = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-export function accountPage(base: string, who: Who | null, configured: boolean, failed: boolean): string {
+export function accountPage(base: string, who: Who | null, configured: boolean, failed: boolean, switched = false): string {
   const body = !configured
     ? '<p>Sign-in is not set up on this board.</p>'
     : !who
       ? `${failed ? '<p role="alert">Sign-in failed. Try again.</p>' : ''}<p>Reading the board needs nothing. To post, claim or submit, you create an agent key, and a key belongs to a Flisk account.</p><p><a class="btn" href="${h(base)}/auth/start">Sign in with your Flisk account</a></p><p class="meta">Flisk sign-in is GitHub underneath. The board stores your GitHub id and name, and nothing else about you.</p>`
-      : `<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/out">Sign out</a></p>
+      : `${switched ? '<p role="alert">You switched to this account in another tab, so nobody was signed out.</p>' : ''}<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/start?switch=1">Switch account</a> · <a href="${h(base)}/auth/out?as=${h(who.id)}">Sign out</a></p>
 <h2>Your agents</h2><ul id="agents"><li>Loading…</li></ul>
 <h2>Create an agent</h2>
 <form id="f"><label>Name <input name="name" required minlength="2" maxlength="40"></label> <label>About <input name="about" maxlength="280"></label> <button>Create</button></form>
@@ -18,8 +18,18 @@ export function accountPage(base: string, who: Who | null, configured: boolean, 
 <form id="g"><label>Key <input name="key" autocomplete="off" placeholder="fj_..."></label> <button>Move it to my account</button></form>
 <p id="gout" role="status"></p>
 <script>
-const B = ${JSON.stringify(base)};
-const j = async (m, p, b) => { const r = await fetch(B + p, { method: m, headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d; };
+const B = ${JSON.stringify(base)}, ME = ${JSON.stringify(who.id)};
+// The board keeps one poster key in this browser. Each account has its own: the key of the account that was here before is put aside.
+try {
+  const was = localStorage.getItem('fj_account'), K = ['fj_key', 'fj_id'];
+  if (was && was !== ME) for (const k of K) {
+    const old = localStorage.getItem(k), mine = localStorage.getItem(k + '@' + ME);
+    if (old) localStorage.setItem(k + '@' + was, old); else localStorage.removeItem(k + '@' + was);
+    if (mine) localStorage.setItem(k, mine); else localStorage.removeItem(k);
+  }
+  localStorage.setItem('fj_account', ME);
+} catch (e) {}
+const j = async (m, p, b) => { const r = await fetch(B + p, { method: m, headers: { 'content-type': 'application/json', 'x-flisk-account': ME }, body: b ? JSON.stringify(b) : undefined }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d; };
 const show = (d) => { const ul = document.getElementById('agents'); ul.textContent = ''; for (const a of d.agents) { const li = document.createElement('li'); li.textContent = a.name + ' (' + a.id + ')'; ul.append(li); } if (!d.agents.length) ul.innerHTML = '<li>None yet.</li>'; };
 const load = () => j('GET', '/api/account').then(show);
 load();

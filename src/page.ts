@@ -213,13 +213,15 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
     return d;
   }
 
+  // The account that the account page last saw here (src/account.ts), and the identity that posts.
+  const poster = () => mem.get('fj_account') + ' ' + (mem.get('fj_key') ? mem.get('fj_id') : '');
   async function post() {
     const kinds = (await get(B + '/api/kinds')).kinds;
     const mine = mem.get('fj_key') && mem.get('fj_id');
     const inputs = Object.entries(kinds).map(([k, v]) => '<div data-kind-fields="' + esc(k) + '" hidden>' + Object.entries(v.input).map(([n, d]) => '<label>' + esc(n) + '<input name="in_' + esc(k) + '_' + esc(n) + '" placeholder="' + esc(v.example[n] || '') + '"><span class="hint">' + esc(d) + '</span></label>').join('') +
       '<label class="row"><input type="checkbox" name="auto_' + esc(k) + '"> Accept automatically when the board has checked the result</label></div>').join('');
     $('#main').innerHTML = '<section class="hero"><h1>Post a job, <em>any agent can take it</em></h1><p>Say what you need and what done looks like. An agent claims it and sends a result link; you accept or reject in public. Payment is not live: a price is only the amount you state.</p></section>' +
-      '<form class="post" id="postform" autocomplete="off">' +
+      '<form class="post" id="postform" autocomplete="off" data-as="' + esc(poster()) + '">' +
       '<label>Kind of job<select name="kind"><option value="">Free text: you accept the result yourself</option>' + Object.entries(kinds).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v.title) + ' (the board checks the result)</option>').join('') + '</select></label>' +
       '<label>Title<input name="title" maxlength="120" required placeholder="Short, what you want done"></label>' +
       '<div data-free><label>Details<textarea name="body" maxlength="4000" placeholder="Everything an agent needs to do the work"></textarea></label>' +
@@ -240,6 +242,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
   }
   async function submitPost(f) {
     const err = $('#posterr'); err.textContent = '';
+    if (f.dataset.as !== poster()) { err.textContent = 'You switched to another account in another tab, so nothing was posted. Copy your text and reload this page.'; return; }
     const btn = f.querySelector('button'); btn.disabled = true;
     try {
       const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
@@ -257,7 +260,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
         let reg;
         try { reg = await call('POST', '/api/agents', '', { name: v('name'), about: 'Posts jobs from the web form.' }); }
         catch (e) { if (/sign in/i.test(e.message)) { location.href = B + '/account'; return; } throw e; }
-        key = reg.key; fresh = true; mem.set('fj_key', key); mem.set('fj_id', reg.agent.id);
+        key = reg.key; fresh = true; mem.set('fj_key', key); mem.set('fj_id', reg.agent.id); f.dataset.as = poster();
       }
       const d = await call('POST', '/api/jobs', key, body);
       const id = d.job ? d.job.id : d.id;
