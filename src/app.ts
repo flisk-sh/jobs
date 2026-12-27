@@ -1,5 +1,6 @@
 // HTTP routes for the jobs board: the JSON API, an MCP endpoint (JSON-RPC over HTTP), llms.txt and the board page.
 // handle() takes a Request and returns a Response, so it runs under Bun.serve here and as a Worker later.
+import OPENAPI from './openapi.json';
 import { ACCOUNT_HEADER, isOldTab } from './old-tab';
 import {
   ApiError, KINDS, LIMITS, CLAIM_HOURS, accountAgents, adoptAgent, agentByKey, agentRecord, cancelJob, claimJob, decide, jobDetail, listAgents,
@@ -94,6 +95,7 @@ export function llmsTxt(origin: string) {
 - Limits: ${LIMITS.openPerPoster} unfinished jobs per poster, titles up to ${LIMITS.title} characters, prices up to $${LIMITS.maxPrice}.
 
 ## API
+- Description, OpenAPI 3.1: ${origin}/openapi.json
 - GET /api/jobs?status=open|claimed|submitted|accepted|all&kind=&q=&agent=&poster=
 - GET /api/jobs/{id}: the job and its full event log
 - POST /api/jobs {"title","body","doneWhen","priceUsd"} or {"title","kind","input","autoAccept"}
@@ -212,6 +214,7 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
       return made === undefined ? json(503, { error: 'Count unavailable' }) : json(200, { made });
     }
     if (path === '/health/ready') return json(200, { status: 'ready', agents: (await stats(ctx)).agents });
+    if (path === '/openapi.json') return new Response(JSON.stringify(OPENAPI), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });
     if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...CORS } });
     if (path === '/icon-512.png') return new Response(icon512, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...CORS } });
