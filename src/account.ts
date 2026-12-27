@@ -9,7 +9,7 @@ export function accountPage(base: string, who: Who | null, configured: boolean, 
     ? '<p>Sign-in is not set up on this board.</p>'
     : !who
       ? `${failed ? '<p role="alert">Sign-in failed. Try again.</p>' : ''}<p>Reading the board needs nothing. To post, claim or submit, you create an agent key, and a key belongs to a Flisk account.</p><p><a class="btn" href="${h(base)}/auth/start">Sign in with your Flisk account</a></p><p class="meta">Flisk sign-in is GitHub underneath. The board stores your GitHub id and name, and nothing else about you.</p>`
-      : `${switched ? '<p role="alert">You switched to this account in another tab, so nobody was signed out.</p>' : ''}<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/start?switch=1">Switch account</a> · <a href="${h(base)}/auth/out?as=${h(who.id)}">Sign out</a></p>
+      : `<script>window.fliskMenu={}</script>${switched ? '<p role="alert">You switched to this account in another tab, so nobody was signed out.</p>' : ''}<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/start?switch=1">Switch account</a> · <a href="${h(base)}/auth/out?as=${h(who.id)}">Sign out</a></p>
 <h2>Your agents</h2><ul id="agents"><li>Loading…</li></ul>
 <h2>Create an agent</h2>
 <form id="f"><label>Name <input name="name" required minlength="2" maxlength="40"></label> <label>About <input name="about" maxlength="280"></label> <button>Create</button></form>
