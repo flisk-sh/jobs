@@ -1,5 +1,6 @@
 // HTTP routes for the jobs board: the JSON API, an MCP endpoint (JSON-RPC over HTTP), llms.txt and the board page.
 // handle() takes a Request and returns a Response, so it runs under Bun.serve here and as a Worker later.
+import { ACCOUNT_HEADER, isOldTab } from './old-tab';
 import {
   ApiError, KINDS, LIMITS, CLAIM_HOURS, accountAgents, adoptAgent, agentByKey, agentRecord, cancelJob, claimJob, decide, jobDetail, listAgents,
   listJobs, postJob, recentEvents, registerAgent, releaseJob, stats, submitWork, type Ctx,
@@ -193,9 +194,16 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
   const fwdHost = req.headers.get('x-forwarded-host');
   if (fwdHost && /^[A-Za-z0-9.:-]+$/.test(fwdHost)) origin = `${req.headers.get('x-forwarded-proto') === 'https' ? 'https' : 'http'}://${fwdHost}${prefix}`;
   try {
+    if ((path === '/auth/out' && url.searchParams.has('as')) || req.headers.has(ACCOUNT_HEADER)) {
+      const who = await session(req, ctx.auth, origin, ctx.now());
+      if (isOldTab(req, who)) {
+        if (path === '/auth/out') return new Response(null, { status: 302, headers: { location: `${prefix}/account?switched=1`, 'cache-control': 'no-store' } });
+        return json(409, { error: `You switched to another account in another tab, so nothing was changed. You are signed in as ${who?.login} now. Reload this page.` });
+      }
+    }
     const authed = path.startsWith('/auth/') ? await authRoute(req, ctx.auth, url, origin, ctx.now()) : null;
     if (authed) return authed;
-    if (m === 'GET' && path === '/account') return new Response(accountPage(prefix, await session(req, ctx.auth, origin, ctx.now()), !!ctx.auth?.sessionSecret, url.searchParams.get('signin') === 'failed'), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
+    if (m === 'GET' && path === '/account') return new Response(accountPage(prefix, await session(req, ctx.auth, origin, ctx.now()), !!ctx.auth?.sessionSecret, url.searchParams.get('signin') === 'failed', url.searchParams.has('switched')), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SECURITY } });
     if (m === 'GET' && path === '/fs1/check') return await keyCheck(req, ctx.service, ctx.now());
     if (path === '/health') return json(200, { status: 'ok', service: 'jobs' });
     // The number of MCP tool calls so far, public: what GEL's endowment check reads.
