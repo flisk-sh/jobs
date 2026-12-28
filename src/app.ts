@@ -291,7 +291,8 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
     return json(404, { error: 'not found; GET /llms.txt describes the API' });
   } catch (e) {
     if (e instanceof ApiError) return json(e.status, { error: e.message });
-    console.error('[jobs]', e);
+    // The message goes into the first string: Flisk Traces reads Cloudflare's logs, and an error object there lost it.
+    console.error(`[jobs] ${String(e)}`, (e as Error)?.stack ?? e);
     return json(500, { error: 'internal error' });
   }
 }
