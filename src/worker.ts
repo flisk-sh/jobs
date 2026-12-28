@@ -2,6 +2,7 @@
 // Create the tables with migrations/0001_init.sql, then apply migrations/0002_event_subject.sql.
 import { handle } from './app';
 import { makeProbe } from './api';
+import { gate } from './gate';
 import { withSecurityHeaders } from './security-headers';
 import { serviceAuth } from './service';
 import { traced, type TraceEnv } from './trace';
@@ -31,7 +32,7 @@ export default {
   fetch: traced(async (req: Request, env: Env, exec?: { waitUntil?: (p: Promise<unknown>) => void }) => {
     const counter = env.COUNTER;
     const ctx = {
-      db: d1Db(env.DB), now: () => Date.now(), probe: makeProbe(fetch), auth: { publicKey: env.LOGIN_PUBLIC_KEY, loginOrigin: env.LOGIN_ORIGIN, sessionSecret: env.SESSION_SECRET },
+      db: d1Db(env.DB), now: () => Date.now(), probe: makeProbe(fetch), blocked: gate(fetch), auth: { publicKey: env.LOGIN_PUBLIC_KEY, loginOrigin: env.LOGIN_ORIGIN, sessionSecret: env.SESSION_SECRET },
       service: serviceAuth(env, env.PUBLIC_ORIGIN || 'https://jobs.flisk.si'),
       onCall: counter && exec?.waitUntil ? (tool: string) => exec.waitUntil?.(addCall(counter, tool)) : undefined,
       total: counter ? () => totalCalls(counter) : undefined,
