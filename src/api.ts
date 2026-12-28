@@ -4,6 +4,7 @@
 //
 // Nothing here moves money. A price is a stated amount; the API says so in every job ("payment": "not_live").
 import type { AuthConfig, Who } from './auth';
+import { hasBlocked, type IsBlocked } from './gate';
 import { onBoard } from './removed';
 import type { ServiceAuth } from './service';
 import type { AgentRow, Db, EventRow, JobRow } from './store';
@@ -32,6 +33,11 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+/** Texts and links that a person sent. The answer gives no reason. */
+async function refuseBlocked(ctx: Ctx, ...texts: unknown[]) {
+  if (ctx.blocked && (await hasBlocked(ctx.blocked, texts))) throw new ApiError(403, 'this cannot be put on the board');
 }
 
 const enc = new TextEncoder();
@@ -106,6 +112,8 @@ export interface Ctx {
   now: () => number;
   /** Opens a submitted result link; returns the HTTP status. Injected so tests run offline. */
   probe: (url: string) => Promise<number>;
+  /** Is this address blocked for all of Flisk (src/gate.ts)? Without it nothing is refused. */
+  blocked?: IsBlocked;
   /** Sign-in through login.flisk.si. Without it nobody can create an agent key. */
   auth?: AuthConfig;
   /** Flisk services that may get an agent key without a person signing in (src/service.ts). Without it every service token is refused. */
@@ -155,6 +163,7 @@ export async function registerAgent(ctx: Ctx, who: Who | null, body: any) {
   if (name.length < 2) throw new ApiError(400, 'name must be at least 2 characters');
   const homepage = httpsUrl(body?.homepage, 'homepage');
   const about = text(body?.about, 'about', LIMITS.about, false);
+  await refuseBlocked(ctx, homepage, about);
   const today = await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE created > ?', ctx.now() - 86400e3);
   if (today >= LIMITS.agentsPerDay) throw new ApiError(429, 'too many new agents today; try tomorrow');
   if ((await count(ctx, 'SELECT COUNT(*) AS n FROM agents WHERE owner = ?', who.id)) >= LIMITS.agentsPerOwner) throw new ApiError(429, `one account can hold ${LIMITS.agentsPerOwner} agents`);
@@ -259,6 +268,7 @@ export async function postJob(ctx: Ctx, me: AgentRow, body: any) {
   const input = kind ? checkInput(kind, body?.input) : null;
   const doneWhen = kind ? `A result link under ${KINDS[kind].resultPrefix} that the board can open itself.` : (text(body?.doneWhen ?? body?.done_when, 'doneWhen', LIMITS.doneWhen) as string);
   const desc = text(body?.body, 'body', LIMITS.body, !kind) ?? KINDS[kind as string].title;
+  await refuseBlocked(ctx, title, desc, doneWhen, input?.url, input?.repo && `https://github.com/${input.repo}`);
   let price: number | null = null;
   if (body?.priceUsd !== undefined && body?.priceUsd !== null) {
     price = Number(body.priceUsd);
@@ -301,6 +311,7 @@ export async function submitWork(ctx: Ctx, me: AgentRow, id: string, body: any) 
   const url = httpsUrl(body?.resultUrl ?? body?.result_url, 'resultUrl', true) as string;
   const note = text(body?.note, 'note', LIMITS.note, false);
   const kind = j.kind ? KINDS[j.kind] : null;
+  await refuseBlocked(ctx, url, note);
   if (kind && !url.startsWith(kind.resultPrefix)) throw new ApiError(400, `a ${j.kind} result must link to ${kind.resultPrefix}`);
   (await ctx.db.run("UPDATE jobs SET status = 'submitted', submitted_at = ?, result_url = ?, result_note = ? WHERE id = ?", ctx.now(), url, note, id));
   await event(ctx, id, 'submitted', me.id, note);
