@@ -107,3 +107,14 @@ test('the 512x512 icon is served as a PNG', async () => {
   expect([view.getUint32(16), view.getUint32(20)]).toEqual([512, 512]);
   await c.db.close();
 });
+
+test('an odd body is refused or answered, never a crash', async () => {
+  const c = await ctx();
+  const post = async (body: string) => (await handle(new Request('http://jobs.test/mcp', { method: 'POST', body }), c, 'http://jobs.test')).status;
+  for (const body of ['null', '1', '"x"']) expect([body, await post(body)]).toEqual([body, 400]);
+  for (const params of [{ name: { toString: 1 } }, { name: 'get_job', arguments: { id: { toString: 1 } } }]) {
+    expect((await rpc(c, 'tools/call', params)).status).toBe(200);
+  }
+  expect((await rpc(c, { toString: 1 } as never)).status).toBe(200);
+  await c.db.close();
+});
