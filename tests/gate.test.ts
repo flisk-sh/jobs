@@ -31,5 +31,6 @@ test('when the list cannot be read, the copy is used and the board goes on', asy
 });
 
 test('the addresses in a text, without the punctuation after them', () => {
+  expect(linksIn('Go to bad.example/x or WWW.bad.example. Not 3.5, not a.b.')).toEqual(['https://bad.example/x', 'https://WWW.bad.example']);
   expect(linksIn('See https://a.example/x, (http://b.example) and "https://c.example/y?z=1".')).toEqual(['https://a.example/x', 'http://b.example', 'https://c.example/y?z=1']);
 });

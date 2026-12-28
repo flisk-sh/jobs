@@ -9,8 +9,11 @@ type Get = (url: string, init?: RequestInit) => Promise<Response>;
 
 export const gate = (get: Get): IsBlocked => async (address) => judge(address, await loadRules((url: string, init?: RequestInit) => get(url, init), COPY)) === 'blocked';
 
-/** The addresses inside a text that a person wrote. */
-export const linksIn = (text: string): string[] => (text.match(/https?:\/\/[^\s<>"'`)\]]+/gi) ?? []).map((a) => a.replace(/[.,;:!?]+$/, ''));
+/** The addresses inside a text that a person wrote, also without https:// before them. */
+export const linksIn = (text: string): string[] =>
+  (text.match(/(?:https?:\/\/)?(?:[\p{L}\p{N}_-]{1,63}\.)+\p{L}[\p{L}\p{N}-]{1,62}(?::\d+)?(?:\/[^\s<>"'`)\]]*)?/giu) ?? [])
+    .map((a) => a.replace(/[.,;:!?]+$/, ''))
+    .map((a) => (/^https?:/i.test(a) ? a : `https://${a}`));
 
 /** Is one of the addresses in these texts blocked? */
 export async function hasBlocked(isBlocked: IsBlocked, texts: unknown[]): Promise<boolean> {
