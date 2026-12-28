@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Opened a job", "page": ["/job/*"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "block",
