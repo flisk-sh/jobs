@@ -33,11 +33,15 @@ async function body(req: Request) {
   const raw = await req.text();
   if (raw.length > 16_000) throw new ApiError(413, 'body too large');
   if (!raw) return {};
+  let value;
   try {
-    return JSON.parse(raw);
+    // A sent "toString" or "valueOf" would hide the real one, and turning that value into text would then throw.
+    value = JSON.parse(raw, (k, v) => (k === 'toString' || k === 'valueOf' ? undefined : v));
   } catch {
     throw new ApiError(400, 'send JSON');
   }
+  if (value === null || typeof value !== 'object') throw new ApiError(400, 'send a JSON object');
+  return value;
 }
 
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
