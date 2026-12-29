@@ -18,7 +18,7 @@ test('the account page names its account and offers to switch', async () => {
   const { alice, send } = await board();
   const html = await (await send('/account', alice)).text();
   expect(html).toContain('href="/auth/start?switch=1"');
-  expect(html).toContain('href="/auth/out?as=gh_5"');
+  expect(html).toContain('href="/auth/signout?as=gh_5"');
   expect(html).toContain('ME = "gh_5"');
 });
 
@@ -27,7 +27,7 @@ test('after a switch the old tab shows, makes and signs out nothing', async () =
   expect((await send('/api/account', bob, 'gh_5')).status).toBe(409);
   expect((await send('/api/agents', bob, 'gh_5', { name: 'helper' })).status).toBe(409);
   expect((await (await send('/api/account', bob, 'gh_6')).json()).agents).toEqual([]);
-  const out = await send('/auth/out?as=gh_5', bob);
+  const out = await send('/auth/signout?as=gh_5', bob);
   expect(out.headers.get('location')).toBe('/account?switched=1');
   expect(out.headers.get('set-cookie')).toBeNull();
 });
@@ -36,7 +36,7 @@ test('its own page, and a page from before this check, go on', async () => {
   const { bob, send } = await board();
   expect((await send('/api/agents', bob, 'gh_6', { name: 'helper' })).status).toBe(201);
   expect((await send('/api/agents', bob, undefined, { name: 'helper two' })).status).toBe(201);
-  expect((await send('/auth/out?as=gh_6', bob)).headers.get('set-cookie')).toContain('Max-Age=0');
+  expect((await send('/auth/signout?as=gh_6', bob)).headers.get('set-cookie')).toContain('Max-Age=0');
 });
 
 test('the poster key in the browser belongs to the account that made it', async () => {

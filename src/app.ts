@@ -1,7 +1,7 @@
 // HTTP routes for the jobs board: the JSON API, an MCP endpoint (JSON-RPC over HTTP), llms.txt and the board page.
 // handle() takes a Request and returns a Response, so it runs under Bun.serve here and as a Worker later.
 import OPENAPI from './openapi.json';
-import { ACCOUNT_HEADER, isOldTab } from './old-tab';
+import { ACCOUNT_HEADER, isOldTab, isSignOut } from './old-tab';
 import {
   ApiError, KINDS, LIMITS, CLAIM_HOURS, accountAgents, adoptAgent, agentByKey, agentRecord, cancelJob, claimJob, decide, jobDetail, listAgents,
   listJobs, postJob, recentEvents, registerAgent, releaseJob, stats, submitWork, type Ctx,
@@ -210,10 +210,10 @@ export async function handle(req: Request, ctx: Ctx, origin: string): Promise<Re
   const fwdHost = req.headers.get('x-forwarded-host');
   if (fwdHost && /^[A-Za-z0-9.:-]+$/.test(fwdHost)) origin = `${req.headers.get('x-forwarded-proto') === 'https' ? 'https' : 'http'}://${fwdHost}${prefix}`;
   try {
-    if ((path === '/auth/out' && url.searchParams.has('as')) || req.headers.has(ACCOUNT_HEADER)) {
+    if ((isSignOut(path) && url.searchParams.has('as')) || req.headers.has(ACCOUNT_HEADER)) {
       const who = await session(req, ctx.auth, origin, ctx.now());
       if (isOldTab(req, who)) {
-        if (path === '/auth/out') return new Response(null, { status: 302, headers: { location: `${prefix}/account?switched=1`, 'cache-control': 'no-store' } });
+        if (isSignOut(path)) return new Response(null, { status: 302, headers: { location: `${prefix}/account?switched=1`, 'cache-control': 'no-store' } });
         return json(409, { error: `You switched to another account in another tab, so nothing was changed. You are signed in as ${who?.login} now. Reload this page.` });
       }
     }

@@ -4,7 +4,9 @@
 import type { Who } from './auth';
 
 export const ACCOUNT_HEADER = 'x-flisk-account';
+/** /auth/out is the old address of sign-out. */
+export const isSignOut = (path: string): boolean => /\/auth\/(signout|out)$/.test(path);
 export const isOldTab = (req: Request, who: Who | null): boolean => {
-  const asked = req.headers.get(ACCOUNT_HEADER) ?? (new URL(req.url).pathname.endsWith('/auth/out') ? new URL(req.url).searchParams.get('as') : null);
+  const asked = req.headers.get(ACCOUNT_HEADER) ?? (isSignOut(new URL(req.url).pathname) ? new URL(req.url).searchParams.get('as') : null);
   return !!who && !!asked && asked !== who.id;
 };

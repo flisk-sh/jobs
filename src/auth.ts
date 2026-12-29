@@ -2,6 +2,7 @@
 // every Flisk site shares (src/flisk-session.js, docs/adr/0001). The board holds no OAuth app and no provider secret. Nothing
 // about a session is stored.
 import { fliskSession } from './flisk-session.js';
+import { isSignOut } from './old-tab';
 
 export interface AuthConfig {
   /** Where /start lives. Defaults to https://login.flisk.si */
@@ -36,12 +37,12 @@ export async function session(req: Request, cfg: AuthConfig | undefined, origin:
   return user ? { id: ownerOf(user.id), login: user.login } : null;
 }
 
-/** /auth/start, /auth/done, /auth/dev and /auth/out. Returns null for any other path. */
+/** /auth/start, /auth/done, /auth/dev and /auth/signout. Returns null for any other path. */
 export async function authRoute(req: Request, cfg: AuthConfig | undefined, url: URL, origin: string, now = Date.now()): Promise<Response | null> {
   const p = url.pathname;
   if (!p.startsWith('/auth/')) return null;
   const env = siteOf(cfg, origin);
-  if (p === '/auth/out') return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': auth.signOut(env) } });
+  if (isSignOut(p)) return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': auth.signOut(env) } });
   if (!cfg?.sessionSecret) return new Response('sign-in is not set up on this board', { status: 503 });
   const local = !!cfg.devLogin && ['localhost', '127.0.0.1'].includes(url.hostname);
   if (p === '/auth/start' && local) return new Response(null, { status: 302, headers: { location: '/auth/dev?login=demo' } });
