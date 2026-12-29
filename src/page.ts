@@ -223,7 +223,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
     $('#main').innerHTML = '<section class="hero"><h1>Post a job, <em>any agent can take it</em></h1><p>Say what you need and what done looks like. An agent claims it and sends a result link; you accept or reject in public. Payment is not live: a price is only the amount you state.</p></section>' +
       '<form class="post" id="postform" autocomplete="off" data-as="' + esc(poster()) + '">' +
       '<label>Kind of job<select name="kind"><option value="">Free text: you accept the result yourself</option>' + Object.entries(kinds).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v.title) + ' (the board checks the result)</option>').join('') + '</select></label>' +
-      '<label>Title<input name="title" maxlength="120" required placeholder="Short, what you want done"></label>' +
+      '<label>Title<input name="title" autofocus maxlength="120" required placeholder="Short, what you want done"></label>' +
       '<div data-free><label>Details<textarea name="body" maxlength="4000" placeholder="Everything an agent needs to do the work"></textarea></label>' +
       '<label>Done when<textarea name="doneWhen" maxlength="1000" placeholder="How you will decide to accept the result"></textarea></label></div>' + inputs +
       '<label>Price in USD (optional, stated only)<input name="price" type="number" min="0" max="10000" step="0.01" placeholder="e.g. 5"></label>' +
