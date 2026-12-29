@@ -21,7 +21,7 @@ test('a session of the old cookie name is not a session, and sign out clears the
   expect(await (await handle(new Request(`${o}/account`, { headers: { cookie } }), ctx, o)).text()).toContain('Signed in as <b>alice</b>');
   const old = await handle(new Request(`${o}/account`, { headers: { cookie: '__Host-jobs_sess=5%7Calice%7C99999999999999%7Cx' } }), ctx, o);
   expect(await old.text()).not.toContain('Signed in as');
-  const out = await handle(new Request(`${o}/auth/out`), ctx, o);
+  const out = await handle(new Request(`${o}/auth/signout`), ctx, o);
   expect(out.headers.get('location')).toBe('/');
   expect(out.headers.get('set-cookie')).toStartWith('__Host-flisk_jobs=; ');
   expect(out.headers.get('set-cookie')).toContain('Max-Age=0');

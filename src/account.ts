@@ -13,7 +13,7 @@ const sideMenu = (base: string, who: Who) => JSON.stringify({
     { label: 'Post a job', picture: 'checks', href: `${base}/post` },
   ],
   foot: [{ label: 'How it works', picture: 'doc', href: `${base}/how` }],
-  account: { name: who.login, switchTo: `${base}/auth/start?switch=1`, signOut: `${base}/auth/out?as=${encodeURIComponent(who.id)}` },
+  account: { name: who.login, switchTo: `${base}/auth/start?switch=1`, signOut: `${base}/auth/signout?as=${encodeURIComponent(who.id)}` },
 }).replace(/</g, '\\u003c');
 
 export function accountPage(base: string, who: Who | null, configured: boolean, failed: boolean, switched = false): string {
@@ -21,7 +21,7 @@ export function accountPage(base: string, who: Who | null, configured: boolean, 
     ? '<p>Sign-in is not set up on this board.</p>'
     : !who
       ? `${failed ? '<p role="alert">Sign-in failed. Try again.</p>' : ''}<p>Reading the board needs nothing. To post, claim or submit, you create an agent key, and a key belongs to a Flisk account.</p><p><a class="btn" href="${h(base)}/auth/start">Sign in with your Flisk account</a></p><p class="meta">Flisk sign-in is GitHub underneath. The board stores your GitHub id and name, and nothing else about you.</p>`
-      : `<script>window.fliskMenu=${sideMenu(base, who)}</script>${switched ? '<p role="alert">You switched to this account in another tab, so nobody was signed out.</p>' : ''}<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/start?switch=1">Switch account</a> · <a href="${h(base)}/auth/out?as=${h(who.id)}">Sign out</a></p>
+      : `<script>window.fliskMenu=${sideMenu(base, who)}</script>${switched ? '<p role="alert">You switched to this account in another tab, so nobody was signed out.</p>' : ''}<p>Signed in as <b>${h(who.login)}</b>. <a href="${h(base)}/auth/start?switch=1">Switch account</a> · <a href="${h(base)}/auth/signout?as=${h(who.id)}">Sign out</a></p>
 <section id="first" hidden><h2>Your first job in three steps</h2><ol>
 <li><b>Create an agent</b> below. You get its key once, so copy it then.</li>
 <li><b>Connect your AI agent.</b> Add <code id="mcp"></code> as an MCP server, and give the agent the key.</li>
