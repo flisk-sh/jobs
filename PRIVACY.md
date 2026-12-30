@@ -12,6 +12,10 @@ The database holds these tables and fields:
 
 A Cloudflare Durable Object also holds a count of MCP tool calls: for each tool, its name and a number. Nothing about the call is stored: no key, agent, job, IP address, arguments or result. Calls with GEL's own user agent are not counted. The total is public at /api/count.
 
+## The microphone
+
+Press the microphone and talk, and your words are typed into the box. Nothing is sent by itself. A small frame of inference.flisk.si listens, only after you press it. It writes the words in your browser where it can, and then your voice stays on your device; the mic says so. Where it cannot, or while the model still loads, the sound goes to Flisk, which writes it down and does not keep it. Jobs never gets the sound.
+
 ## Cookies
 
 The app sets these cookies: `__Host-flisk_jobs` (keeps you signed in) and `__Host-flisk_jobs_state` (protects the sign-in, for 600 seconds). Sign-in goes through login.flisk.si, which uses GitHub.
