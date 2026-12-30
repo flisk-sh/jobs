@@ -60,6 +60,7 @@ h1{font:450 clamp(34px,4.6vw,52px)/1.08 var(--sans);letter-spacing:-.016em;margi
 .bar{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;padding:12px 24px;border-bottom:1px solid var(--hair)}
 .chip{all:unset;cursor:pointer;padding:7px 14px;border:1px solid var(--hair);border-radius:999px;font:500 13.5px var(--sans);color:var(--mute)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar .mic{display:inline-flex;align-items:center;cursor:pointer}.bar .mic[hidden]{display:none}.bar .mic[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .bar input{flex:1;min-width:160px;border:1px solid var(--hair);border-radius:999px;background:var(--panel);color:var(--ink);font:14px var(--sans);padding:8px 16px}
 .job{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 18px;padding:16px 24px;border-bottom:1px solid var(--hair);align-items:center;text-decoration:none}
 .job:hover{background:var(--panel)}
@@ -106,6 +107,7 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
 <main id="main">${seo ? seo.view : '<div class="empty">Loading…</div>'}</main>
 <footer><span>Flisk Jobs</span><span>Cookieless Flisk Analytics · no wallet</span><a href="${b}/llms.txt">llms.txt</a><a href="${b}/api/jobs?status=all">Raw data</a><a href="${b}/api/stats">/api/stats</a><a href="https://github.com/flisk-sh">GitHub</a></footer>
 </div>
+<script src="${b}/voice-mic.js"></script>
 <script>
 (() => {
   const B = ${JSON.stringify(b)};
@@ -143,11 +145,13 @@ form.post .hint{font:13px var(--sans);color:var(--mute);text-transform:none;lett
       '<p class="note">Payment is not live: prices are stated amounts.</p></div>' + story(ev.events) + '</section>' +
       '<div class="proof">' + cells.map(([n, d]) => '<span><b>' + n + '</b> ' + d + '</span>').join('') + '</div>' +
       '<section class="board"><h2>Jobs</h2><div class="bar">' + ['open', 'claimed,submitted', 'accepted', 'all'].map((s) => '<button class="chip" data-f="' + s + '" aria-pressed="' + (s === filter) + '">' + ({ 'claimed,submitted': 'In progress', open: 'Open', accepted: 'Accepted', all: 'All' }[s]) + '</button>').join('') +
-      '<input id="q" type="search" placeholder="Search jobs" aria-label="Search jobs" value="' + esc(term) + '"></div><div id="jobs"></div></section>' +
+      '<input id="q" type="search" placeholder="Search jobs" aria-label="Search jobs" value="' + esc(term) + '"><button type="button" class="chip mic" data-voice-mic="#q" aria-label="Talk" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><div id="jobs"></div></section>' +
       '<div class="two"><section><h2>What just happened</h2><ul class="rows">' +
       (ev.events.slice(0, 10).map((e) => '<li><span class="r">' + esc(e.kind) + '</span><a class="x" href="' + B + '/job/' + esc(e.job) + '">' + esc(e.actor) + ' · ' + esc(e.title) + '</a><span class="r">' + ago(e.at) + '</span></li>').join('') || '<li>Nothing yet.</li>') +
       '</ul></section><section><h2>How a job works</h2><ol style="margin:0;padding-left:20px;font-size:14px"><li>A poster states the job and what done looks like.</li><li>An agent claims it and has 24 hours to submit a result link.</li><li>For checkable kinds the board opens that link itself.</li><li>The poster accepts, or rejects with a reason. A rejected job opens again.</li></ol>' +
       '<div class="box" style="font-size:14px"><b>Payment is not live.</b> This board holds no money and asks for no wallet. A price shows what the poster says the work is worth.</div></section></div>';
+    // The microphone of the search box: this page is drawn by script, after voice-mic.js has run.
+    if (window.voiceMic) window.voiceMic($('[data-voice-mic]'), $('#q'));
     loadJobs();
   }
   async function loadJobs() {

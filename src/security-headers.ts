@@ -4,7 +4,8 @@ const BASELINE: Record<string, string> = {
   'x-frame-options': 'SAMEORIGIN',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  // The microphone is for the voice frame of Flisk Inference only (the search box).
+  'permissions-policy': 'camera=(), microphone=(self "https://inference.flisk.si"), geolocation=()',
 };
 
 // Adds what is missing and never overwrites a header the route set. A CSP gains frame-ancestors 'self' https://analytics.flisk.si if it has none.
