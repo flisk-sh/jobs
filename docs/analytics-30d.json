@@ -1,7 +1,7 @@
 {
   "site": "jobs.flisk.si",
   "range": "30d",
-  "readOn": "2026-11-29",
-  "source": "Flisk Analytics site_stats for jobs.flisk.si (analytics.flisk.si), copied as returned; no sign-in needed to read it from the Flisk Analytics tool",
-  "current": {"visitors":16,"visits":17,"pageviews":22,"viewsPerVisit":1.29,"bounceRate":88}
+  "readOn": "2026-12-30",
+  "source": "Flisk Analytics dashboard for jobs.flisk.si (analytics.flisk.si), last 30 days (Dec 1 to Dec 30), read by a signed-in maintainer",
+  "current": {"visitors":7,"visits":7,"pageviews":7,"viewsPerVisit":1,"bounceRate":100}
 }
